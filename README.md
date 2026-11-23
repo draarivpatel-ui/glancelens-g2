@@ -26,7 +26,7 @@ The companion mirrors them with on-screen buttons and keys
 ## Architecture
 
 ```
-index.html          companion WebView (dark Even-style UI + live HUD preview)
+index.html          companion WebView (obsidian UI, lens preview, gesture bar)
 src/companion.js    editor panes, import/export, gesture wiring
 src/g2-bridge.js    transport adapter: real SDK calls when the Even Hub host
                     injects flutter_inappwebview, deterministic mock otherwise
@@ -79,7 +79,7 @@ the AI pane is off by default, is never required, and ships no keys.
 npm install                 # public deps: SDK, simulator, CLI
 npm run dev                 # static server on http://localhost:5173
 npm test                    # 143 tests, node --test
-npm run audit               # headless Chrome CDP audit (25 checks)
+npm run audit               # headless Chrome CDP audit (31 checks)
 npx evenhub-simulator http://localhost:5173   # official simulator
 npm run vendor:check        # prove vendored SDK == npm dist bytes
 npm run stage && npm run pack   # stage dist/ then evenhub pack app.json dist
@@ -98,9 +98,28 @@ npm run stage && npm run pack   # stage dist/ then evenhub pack app.json dist
 Verified in the browser HUD preview and through the SDK's documented call
 path used by the Even Hub simulator; no physical G2 hardware is required by
 the hackathon rules. The CDP audit (`npm run audit`) drives real pointer and
-keyboard events at 1600x1000 and 390x844: 0 console errors, 0 uncaught
-exceptions, 0 horizontal overflow, all four modes render and switch.
+keyboard events at 1600x1000, 1440x900 and 390x844: 0 console errors, 0
+uncaught exceptions, 0 horizontal overflow, the full 576x288 lens canvas on
+screen at every size, all four modes render and switch.
 Screenshots: `docs/screenshots/`.
+
+## Companion design
+
+- Lens preview: the HUD paints into a true 576x288 canvas inside a smoked
+  glass bezel. On narrow screens the whole canvas is scaled as one piece, so
+  container geometry never changes. The SDK's `textColor` 0 to 4 maps to five
+  fixed emerald steps (`#0b3d24` up to `#00ff88`) instead of an opacity ramp.
+  Scanlines and vignette are a single overlay that never takes pointer input.
+- A mode chip and a HUD text meter (body characters against the 1000 character
+  create/rebuild limit) sit with the lens; the meter turns amber above 900.
+- Gesture bar: swipe up, tap, double tap, hold and swipe down as one physical
+  feeling strip with drawn SVG icons and a press light on each key. The mode
+  menu marks the active mode.
+- The transport badge only lights green when the real Even Hub bridge is
+  present; `sim-mock` stays a hollow neutral marker.
+- System font stacks only, no web fonts or CDN assets. Every text color pair
+  clears WCAG AA (lowest is 4.72:1, the dimmest HUD level actually used).
+  Motion is short and off under `prefers-reduced-motion`.
 
 ## Safety
 

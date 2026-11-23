@@ -2,6 +2,19 @@
 // element, mirroring container geometry, z-order, borders and the
 // 0-4 text brightness scale in monochrome green.
 
+// Discrete emerald steps for textColor 0..4: the glasses show a few fixed
+// brightness levels, not a smooth opacity ramp, so the preview does too.
+export const HUD_LEVELS = ['#0b3d24', '#1f8a52', '#2fbf73', '#19e383', '#00ff88'];
+
+// Border color 0..15 mapped between the dimmest and brightest emerald.
+function borderRgb(level) {
+  const t = Math.max(0, Math.min(15, level)) / 15;
+  const lo = [11, 61, 36];
+  const hi = [0, 255, 136];
+  const c = lo.map((v, i) => Math.round(v + (hi[i] - v) * t));
+  return 'rgb(' + c.join(', ') + ')';
+}
+
 export function paintPreview(root, spec, opts = {}) {
   if (!root) return;
   root.innerHTML = '';
@@ -17,7 +30,7 @@ export function paintPreview(root, spec, opts = {}) {
     if (c.zOrderIndex !== undefined) d.style.zIndex = String(c.zOrderIndex);
     if (c.borderWidth) {
       const level = c.borderColor === undefined ? 8 : c.borderColor;
-      d.style.border = c.borderWidth + 'px solid rgba(90, 255, 160, ' + (0.2 + 0.8 * (level / 15)).toFixed(3) + ')';
+      d.style.border = c.borderWidth + 'px solid ' + borderRgb(level);
       d.style.borderRadius = (c.borderRadius || 0) + 'px';
     }
     if (c.paddingLength) d.style.padding = c.paddingLength + 'px';
@@ -35,8 +48,9 @@ export function paintPreview(root, spec, opts = {}) {
     const d = box(c, 'text');
     const pre = document.createElement('pre');
     pre.textContent = c.content || '';
-    const bright = c.textColor === undefined ? 4 : c.textColor;
-    pre.style.opacity = String(0.3 + 0.7 * (bright / 4));
+    const bright = c.textColor === undefined ? 4 : Math.max(0, Math.min(4, c.textColor));
+    pre.style.color = HUD_LEVELS[bright];
+    pre.dataset.level = String(bright);
     pre.style.fontSize = fontSize + 'px';
     d.appendChild(pre);
     root.appendChild(d);

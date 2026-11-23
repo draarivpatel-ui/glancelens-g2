@@ -214,6 +214,7 @@ let exitCode = 0;
 try {
   const viewports = [
     { name: 'desktop', w: 1600, h: 1000, mobile: false },
+    { name: 'desktop-1440', w: 1440, h: 900, mobile: false },
     { name: 'mobile', w: 390, h: 844, mobile: true },
   ];
   const shots = [];
@@ -239,6 +240,16 @@ try {
       `${vp.name}: HUD preview painted`,
       await evalJs("document.querySelectorAll('#g2-screen pre, #g2-screen .g2li').length >= 1")
     );
+
+    // the lens keeps the true 576x288 canvas and shows all of it on screen
+    const lens = await evalJs(`(() => {
+      const scr = document.querySelector('#g2-screen');
+      const g = document.querySelector('.glass').getBoundingClientRect();
+      const r = scr.getBoundingClientRect();
+      return { w: scr.offsetWidth, h: scr.offsetHeight, ok: g.left >= 0 && g.right <= window.innerWidth
+        && r.left >= g.left - 0.5 && r.right <= g.right + 0.5 && r.bottom <= g.bottom + 0.5, scale: +(r.width / 576).toFixed(3) };
+    })()`);
+    check(`${vp.name}: lens shows full 576x288 canvas`, lens.w === 576 && lens.h === 288 && lens.ok, 'scale=' + lens.scale);
 
     if (vp.name === 'desktop') {
       // all four HUD modes through the real gesture path (menu clicks)
@@ -291,12 +302,19 @@ try {
       const got = existsSync(DOWNLOADS) ? readdirSync(DOWNLOADS) : [];
       check('desktop: export download routed to ' + DOWNLOADS, got.includes('glancelens-state.json'), got.join(','));
 
+      await clickEl('[data-tab="cue"]');
       await clickEl('[data-menu="1"]');
       await sleep(400);
       shots.push(await shot('companion-desktop-cuecard-1600x1000.png'));
+      await clickEl('[data-tab="flash"]');
       await clickEl('[data-menu="3"]');
       await sleep(400);
       shots.push(await shot('companion-desktop-flashcards-1600x1000.png'));
+    } else if (vp.name === 'desktop-1440') {
+      await clickEl('[data-tab="focus"]');
+      await clickEl('[data-menu="2"]');
+      await sleep(400);
+      shots.push(await shot('companion-desktop-focus-1440x900.png'));
     } else {
       // mobile WebView: verify mode switching renders via tap path
       await clickEl('[data-menu="3"]');
@@ -312,7 +330,7 @@ try {
 
   check('zero console errors', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' ; '));
   check('zero uncaught exceptions', exceptions.length === 0, exceptions.slice(0, 3).join(' ; '));
-  check('3 screenshots written', shots.length === 3, shots.join(', '));
+  check('4 screenshots written', shots.length === 4, shots.join(', '));
 } catch (e) {
   failures.push('audit crash: ' + e.message);
   console.log('CRASH  ' + e.message);

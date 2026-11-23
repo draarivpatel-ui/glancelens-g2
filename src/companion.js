@@ -27,6 +27,7 @@ import { createG2Transport } from './g2-bridge.js';
 import { paintPreview } from './preview.js';
 import { gestureFromKey } from '../js/gestures.js';
 import { isDue } from '../js/sm2.js';
+import { MODE_NAMES } from '../js/hud.js';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -40,7 +41,26 @@ function setStatus(msg, isErr) {
 function updateBadges(engine, transport) {
   $('#badge-transport').textContent = 'transport: ' + transport.kind;
   $('#badge-transport').className = 'badge' + (transport.kind === 'evenhub' ? ' live' : '');
-  $('#badge-mode').textContent = 'mode: ' + engine.getState().mode;
+  const mode = engine.getState().mode;
+  $('#badge-mode').textContent = 'mode: ' + mode;
+  $('#lens-mode').textContent = MODE_NAMES[mode] || mode;
+  const MENU_MODE = { 1: 'cuecard', 2: 'focus', 3: 'flash', 4: 'brief', 5: 'home' };
+  $$('.menurow button').forEach((b) => {
+    if (MENU_MODE[b.dataset.menu] === mode) b.setAttribute('aria-current', 'true');
+    else b.removeAttribute('aria-current');
+  });
+}
+
+// Scale the true 576x288 canvas to fit the lens stage without resampling
+// its geometry: the screen stays 576x288 and is transformed as one piece.
+function fitLens() {
+  const vp = $('#g2-viewport');
+  const stage = document.querySelector('.stage');
+  const bezel = document.querySelector('.bezel');
+  if (!vp || !stage || !bezel) return;
+  const chrome = bezel.offsetWidth - vp.offsetWidth;
+  const s = Math.max(0.3, Math.min(1, (stage.clientWidth - chrome) / 576));
+  vp.style.setProperty('--s', s.toFixed(4));
 }
 
 function updateTelemetry(engine, transport, spec) {
@@ -52,10 +72,15 @@ function updateTelemetry(engine, transport, spec) {
     '<span>errors <b>' + s.errors + '</b></span>',
     '<span>last <b>' + s.lastMs + 'ms</b></span>',
     '<span>avg <b>' + s.avgMs + 'ms</b></span>',
-    '<span>hud chars <b>' + (body ? body.length : 0) + '</b>/1000</span>',
     '<span>cards <b>' + state.cue.deck.cards.length + '</b></span>',
     '<span>due <b>' + state.flash.cards.filter((c) => isDue(c, Date.now())).length + '</b></span>',
   ].join('');
+  const used = body ? body.length : 0;
+  const meter = $('#hud-budget');
+  meter.setAttribute('aria-valuenow', String(used));
+  meter.classList.toggle('high', used > 900);
+  meter.firstElementChild.style.width = Math.min(100, used / 10) + '%';
+  $('#hud-budget-val').textContent = used + ' / 1000';
   const due = state.flash.cards.filter((c) => isDue(c, Date.now())).length;
   $('#flash-due').textContent = due + ' of ' + state.flash.cards.length + ' cards due';
 }
@@ -74,6 +99,9 @@ async function main() {
 
   const savedRaw = localStorage.getItem(STATE_KEY);
   const state = hydrateState(savedRaw ? parseJson(savedRaw).value : null, Date.now());
+
+  fitLens();
+  window.addEventListener('resize', fitLens);
 
   const transport = createG2Transport({ sdk, log: () => {} });
   let saveTimer = 0;
@@ -113,6 +141,8 @@ async function main() {
   $$('.pad button').forEach((b) =>
     b.addEventListener('click', () => {
       const g = b.dataset.g;
+      b.classList.add('fired');
+      setTimeout(() => b.classList.toggle('fired', false), g === 'hold' ? 420 : 200);
       if (g === 'hold') {
         injectRaw(RAW['long-press']);
         setTimeout(() => injectRaw(RAW['long-release']), 320);
