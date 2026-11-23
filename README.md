@@ -117,8 +117,10 @@ Screenshots: `docs/screenshots/`.
   menu marks the active mode.
 - The transport badge only lights green when the real Even Hub bridge is
   present; `sim-mock` stays a hollow neutral marker.
-- System font stacks only, no web fonts or CDN assets. Every text color pair
-  clears WCAG AA (lowest is 4.72:1, the dimmest HUD level actually used).
+- System font stacks only, no web fonts or CDN assets. Every UI text color
+  pair clears WCAG AA (lowest 5.14:1). The dimmest HUD level the app uses
+  (level 1, the header) is 6.89:1 on the glass black, before the scanline
+  overlay.
   Motion is short and off under `prefers-reduced-motion`.
 
 ## Safety

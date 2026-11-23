@@ -4,7 +4,7 @@
 
 // Discrete emerald steps for textColor 0..4: the glasses show a few fixed
 // brightness levels, not a smooth opacity ramp, so the preview does too.
-export const HUD_LEVELS = ['#0b3d24', '#1f8a52', '#2fbf73', '#19e383', '#00ff88'];
+export const HUD_LEVELS = ['#0b3d24', '#28aa66', '#45d085', '#19e383', '#00ff88'];
 
 // Border color 0..15 mapped between the dimmest and brightest emerald.
 function borderRgb(level) {
