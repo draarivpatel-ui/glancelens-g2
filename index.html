@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
+    <link rel="icon" href="data:," />
+    <title>GlanceLens</title>
+    <style>
+      :root {
+        --bg: #232323;
+        --panel: #2b2b2b;
+        --panel-2: #303030;
+        --line: #3d3d3d;
+        --text: #e5e5e5;
+        --dim: #9a9a9a;
+        --green: #4ef09a;
+        --green-dim: rgba(78, 240, 154, 0.35);
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font: 14px/1.45 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+        touch-action: manipulation;
+        -webkit-text-size-adjust: 100%;
+        overscroll-behavior: none;
+      }
+      #app { display: flex; flex-direction: column; min-height: 100%; }
+      header {
+        display: flex; align-items: center; gap: 12px;
+        padding: 14px 20px; border-bottom: 1px solid var(--line);
+      }
+      h1 { font-size: 20px; margin: 0; font-weight: 650; letter-spacing: 0.2px; }
+      .badge {
+        font-size: 11px; padding: 3px 9px; border: 1px solid var(--line);
+        border-radius: 999px; color: var(--dim); white-space: nowrap;
+      }
+      .badge.live { color: var(--green); border-color: var(--green-dim); }
+      main {
+        display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 1fr);
+        gap: 16px; padding: 16px 20px; flex: 1;
+      }
+      .card {
+        background: var(--panel); border: 1px solid var(--line);
+        border-radius: 12px; padding: 14px;
+      }
+      #g2-wrap { display: flex; flex-direction: column; gap: 12px; }
+      #g2-viewport { position: relative; height: 288px; overflow: hidden; }
+      #g2-screen {
+        position: absolute; left: 0; top: 0; width: 576px; height: 288px;
+        background: #050705; border-radius: 10px; overflow: hidden;
+        border: 1px solid #16331f;
+        box-shadow: 0 0 0 4px #111, 0 10px 40px rgba(0,0,0,0.5), inset 0 0 60px rgba(60,255,140,0.05);
+      }
+      .g2c { position: absolute; overflow: hidden; }
+      .g2c pre {
+        margin: 0; color: var(--green); white-space: pre-wrap; word-break: break-word;
+        font: 15px/1.35 "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+        letter-spacing: 0.2px;
+      }
+      .g2list { display: flex; flex-direction: column; padding-top: 4px; }
+      .g2li {
+        font: 19px/2.1 "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+        color: var(--green); padding: 0 10px; opacity: 0.95;
+      }
+      .g2li.sel { background: rgba(78, 240, 154, 0.14); border-left: 3px solid var(--green); }
+      .g2c-image { color: var(--green-dim); font: 12px/1.2 monospace; display: flex; align-items: center; justify-content: center; }
+      .pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+      .pad button, .menurow button {
+        background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
+        border-radius: 8px; padding: 10px 6px; font-size: 12px; cursor: pointer;
+      }
+      .pad button:hover, .menurow button:hover, button.action:hover { border-color: var(--green); color: var(--green); }
+      .pad button:active, .menurow button:active, button.action:active { transform: translateY(1px); }
+      .menurow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+      .hint { color: var(--dim); font-size: 11.5px; }
+      nav.tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; }
+      nav.tabs button {
+        background: none; border: 1px solid transparent; color: var(--dim);
+        padding: 7px 11px; border-radius: 8px; font-size: 13px; cursor: pointer;
+      }
+      nav.tabs button.on { color: var(--green); border-color: var(--green-dim); background: rgba(78,240,154,0.06); }
+      section.pane { display: none; }
+      section.pane.on { display: block; }
+      textarea, input[type="text"], input[type="password"], input[type="number"], input[type="url"] {
+        width: 100%; background: #1f1f1f; color: var(--text);
+        border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px;
+        font: 12.5px/1.5 "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+      }
+      textarea { min-height: 120px; resize: vertical; }
+      textarea:focus, input:focus { outline: none; border-color: var(--green-dim); }
+      label.f { display: block; color: var(--dim); font-size: 11.5px; margin: 10px 0 4px; }
+      .row { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+      button.action {
+        background: var(--green); color: #08130c; border: 0; border-radius: 8px;
+        padding: 9px 14px; font-weight: 600; font-size: 12.5px; cursor: pointer;
+      }
+      button.ghost {
+        background: none; color: var(--dim); border: 1px solid var(--line);
+        border-radius: 8px; padding: 8px 12px; font-size: 12.5px; cursor: pointer;
+      }
+      #status-line { color: var(--dim); font-size: 12px; min-height: 17px; margin-top: 8px; }
+      #status-line.err { color: #ff8a80; }
+      #telemetry {
+        display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px; color: var(--dim);
+        border-top: 1px solid var(--line); padding-top: 10px; margin-top: 12px;
+      }
+      #telemetry b { color: var(--green); font-weight: 600; }
+      footer { padding: 10px 20px 16px; color: #6f6f6f; font-size: 11px; border-top: 1px solid var(--line); }
+      .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      @media (max-width: 700px) {
+        main { grid-template-columns: 1fr; }
+        #g2-viewport { height: 186px; }
+        #g2-screen { transform: scale(0.62); transform-origin: top left; }
+        .pad { grid-template-columns: repeat(3, 1fr); }
+        .menurow { grid-template-columns: repeat(3, 1fr); }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <header>
+        <h1>GlanceLens</h1>
+        <span id="badge-transport" class="badge">transport: ...</span>
+        <span id="badge-mode" class="badge">mode: home</span>
+      </header>
+      <main>
+        <div id="g2-wrap">
+          <div class="card">
+            <div id="g2-viewport"><div id="g2-screen" aria-label="G2 HUD preview"></div></div>
+            <div id="telemetry"></div>
+          </div>
+          <div class="card">
+            <label class="f">G2 gestures</label>
+            <div class="pad">
+              <button data-g="tap">Tap</button>
+              <button data-g="scroll-up">Swipe Up</button>
+              <button data-g="scroll-down">Swipe Down</button>
+              <button data-g="double">Double Tap</button>
+              <button data-g="hold">Hold (long press)</button>
+            </div>
+            <label class="f">Contextual menu (tap then hold on glasses)</label>
+            <div class="menurow">
+              <button data-menu="1">Cue Cards</button>
+              <button data-menu="2">Focus Sprint</button>
+              <button data-menu="3">Flashcards</button>
+              <button data-menu="4">Briefing</button>
+              <button data-menu="5">Home</button>
+              <button data-menu="9">Exit</button>
+            </div>
+            <p class="hint">Keys: Enter tap, arrows swipe, D double, H hold, 1-5 menu, 9 exit.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <nav class="tabs">
+            <button data-tab="cue" class="on">Cue Cards</button>
+            <button data-tab="focus">Focus Sprint</button>
+            <button data-tab="flash">Flashcards</button>
+            <button data-tab="brief">Briefing</button>
+            <button data-tab="data">Data</button>
+            <button data-tab="ai">AI</button>
+          </nav>
+
+          <section class="pane on" id="pane-cue">
+            <label class="f">Speaker script - one cue card per line</label>
+            <textarea id="cue-src" spellcheck="false"></textarea>
+            <label class="f">Target pace (words per minute)</label>
+            <input type="number" id="cue-wpm" min="40" max="400" step="5" />
+            <div class="row">
+              <button class="action" id="cue-apply">Apply deck</button>
+              <button class="ghost" id="cue-sample">Load sample</button>
+            </div>
+          </section>
+
+          <section class="pane" id="pane-focus">
+            <label class="f">Sprint length (minutes)</label>
+            <input type="number" id="focus-min" min="1" max="600" step="1" />
+            <label class="f">Tasks - one per line</label>
+            <textarea id="focus-src" spellcheck="false"></textarea>
+            <div class="row">
+              <button class="action" id="focus-apply">Apply agenda</button>
+              <button class="ghost" id="focus-sample">Load sample</button>
+            </div>
+          </section>
+
+          <section class="pane" id="pane-flash">
+            <label class="f">Deck JSON - {"cards":[{"front":"...","back":"..."}]}</label>
+            <textarea id="flash-src" spellcheck="false"></textarea>
+            <div class="row">
+              <button class="action" id="flash-apply">Apply deck</button>
+              <button class="ghost" id="flash-sample">Load sample</button>
+              <span class="hint" id="flash-due"></span>
+            </div>
+          </section>
+
+          <section class="pane" id="pane-brief">
+            <label class="f">Notes or agenda text to distill</label>
+            <textarea id="brief-src" spellcheck="false"></textarea>
+            <div class="row">
+              <button class="action" id="brief-run">Distill to bullets</button>
+              <button class="ghost" id="brief-sample">Load sample</button>
+            </div>
+          </section>
+
+          <section class="pane" id="pane-data">
+            <label class="f">Companion state JSON</label>
+            <textarea id="data-src" spellcheck="false"></textarea>
+            <div class="row">
+              <button class="action" id="data-export">Download state.json</button>
+              <button class="ghost" id="data-fill">Load current state</button>
+              <button class="ghost" id="data-import">Import JSON above</button>
+              <button class="ghost" id="data-reset">Reset everything</button>
+            </div>
+          </section>
+
+          <section class="pane" id="pane-ai">
+            <p class="hint">
+              Briefing works fully offline by default. Optionally point it at any
+              OpenAI-compatible endpoint. The key stays in this WebView's local
+              storage only; it is never exported and never bundled into the
+              .ehpk. Add your endpoint to app.json's network whitelist before
+              packing.
+            </p>
+            <label class="f"><input type="checkbox" id="ai-enabled" /> Enable AI endpoint for Briefing</label>
+            <label class="f">Base URL (for example https://openrouter.ai/api/v1)</label>
+            <input type="url" id="ai-base" placeholder="https://openrouter.ai/api/v1" />
+            <label class="f">Model</label>
+            <input type="text" id="ai-model" />
+            <label class="f">API key (stored locally only)</label>
+            <input type="password" id="ai-key" autocomplete="off" />
+            <div class="row">
+              <button class="action" id="ai-save">Save settings</button>
+              <span class="hint" id="ai-state"></span>
+            </div>
+          </section>
+
+          <div id="status-line"></div>
+        </div>
+      </main>
+      <footer>
+        Verified in the Even Hub simulator path and this browser HUD preview. No physical G2 hardware required per hackathon rules.
+      </footer>
+    </div>
+    <script type="importmap">
+      { "imports": { "@evenrealities/even_hub_sdk": "./vendor/even_hub_sdk/index.js" } }
+    </script>
+    <script type="module" src="./src/companion.js"></script>
+  </body>
+</html>

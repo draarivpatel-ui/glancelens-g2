@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.ehpk
+.DS_Store
+/tmp/
+coverage/
+*.log
+*.wav
+demo/*.mp4
+voice-ref.txt

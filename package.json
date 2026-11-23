@@ -1,0 +1,25 @@
+{
+  "name": "glancelens-g2",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "GlanceLens G2 - a four-mode heads-up micro-assistant for Even Realities G2 smart glasses (Even Hub SDK)",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "start": "node scripts/serve.mjs",
+    "test": "node --test tests/",
+    "audit": "node scripts/cdp-audit.mjs",
+    "simulate": "evenhub-simulator http://localhost:5173",
+    "vendor:check": "node scripts/vendor-check.mjs",
+    "stage": "node scripts/stage.mjs",
+    "pack": "node scripts/stage.mjs && evenhub pack app.json dist"
+  },
+  "devDependencies": {
+    "@evenrealities/even_hub_sdk": "0.0.16",
+    "@evenrealities/evenhub-cli": "0.2.0",
+    "@evenrealities/evenhub-simulator": "0.9.5"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
