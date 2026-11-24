@@ -10,9 +10,9 @@ The drift flag calls out exactly how far ahead or behind you are, and a swipe wa
 Focus Sprint keeps a countdown and your next three tasks in view.
 Tap starts the clock, a swipe moves the cursor, and one long press checks a task off.
 
-Flashcards run real SM-2 spaced repetition, entirely on device.
+Flashcards run real SM 2 spaced repetition, entirely on device.
 Tap flips the card, and the footer prices the easy and hard intervals before you commit.
-Tap again and SM-2 reschedules the card on the spot.
+Tap again and SM 2 reschedules the card on the spot.
 
 Briefing turns pasted notes into glance-sized bullets.
 The summarizer is deterministic and fully offline. No API key, no account, no network call.
@@ -23,6 +23,6 @@ Inside a real Even Hub host, the same code drives the glasses through createStar
 The telemetry strip counts every transport call and its latency, and the meter under the lens enforces the 1000 character text budget.
 Every gesture also maps to a key, so the demo runs on a keyboard alone.
 
-Underneath, pure modules hold the HUD model, the budget rules, the pacer, the agenda and SM-2.
+Underneath, pure modules hold the HUD model, the budget rules, the pacer, the agenda and SM 2.
 143 tests guard all of it, and the whole state serializes to one JSON blob in the data tab.
 GlanceLens. One glance, one tap, done.
