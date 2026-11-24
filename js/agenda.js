@@ -24,7 +24,7 @@ export function createAgenda(opts = {}) {
 
 export function remainingMs(ag, now) {
   const s = ag.sprint;
-  const live = s.running ? now - s.lastStart : 0;
+  const live = s.running ? Math.max(0, now - s.lastStart) : 0;
   return Math.max(0, s.durationMs - s.elapsedMs - live);
 }
 
@@ -34,7 +34,7 @@ export function sprintToggle(ag, now) {
     return { ...ag, sprint: { ...s, elapsedMs: 0, running: true, lastStart: now, finished: false } };
   }
   if (s.running) {
-    return { ...ag, sprint: { ...s, elapsedMs: s.elapsedMs + (now - s.lastStart), running: false } };
+    return { ...ag, sprint: { ...s, elapsedMs: s.elapsedMs + Math.max(0, now - s.lastStart), running: false } };
   }
   return { ...ag, sprint: { ...s, running: true, lastStart: now } };
 }
@@ -44,7 +44,7 @@ export function sprintToggle(ag, now) {
 export function sprintTick(ag, now) {
   const s = ag.sprint;
   if (!s.running) return ag;
-  const elapsed = s.elapsedMs + (now - s.lastStart);
+  const elapsed = s.elapsedMs + Math.max(0, now - s.lastStart);
   if (elapsed >= s.durationMs) {
     return { ...ag, sprint: { ...s, elapsedMs: s.durationMs, running: false, finished: true } };
   }

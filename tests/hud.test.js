@@ -78,13 +78,13 @@ test('menu gesture switches mode with a rebuild', () => {
 
 test('menu exit emits shutdown with system confirm', () => {
   const r = applyGesture(freshState(), { gesture: 'menu', itemID: 9 });
-  assert.deepEqual(r.effects, [{ type: 'shutdown', exitMode: 1 }]);
+  assert.deepEqual(r.effects, [{ type: 'persist', immediate: true }, { type: 'shutdown', exitMode: 1 }]);
 });
 
 test('double tap always emits shutdown(1) from any mode', () => {
   for (const mode of [...MODES, 'home']) {
     const r = applyGesture({ ...freshState(), mode }, { gesture: 'double' });
-    assert.deepEqual(r.effects, [{ type: 'shutdown', exitMode: 1 }], mode);
+    assert.deepEqual(r.effects, [{ type: 'persist', immediate: true }, { type: 'shutdown', exitMode: 1 }], mode);
   }
 });
 
@@ -101,7 +101,7 @@ test('home tap on a mode index switches into it', () => {
   const r = applyGesture(s, { gesture: 'tap', index: 0 });
   assert.equal(r.state.mode, 'cuecard');
   const r2 = applyGesture(s, { gesture: 'tap', index: 4 });
-  assert.deepEqual(r2.effects, [{ type: 'shutdown', exitMode: 1 }]);
+  assert.deepEqual(r2.effects, [{ type: 'persist', immediate: true }, { type: 'shutdown', exitMode: 1 }]);
   const r3 = applyGesture(s, { gesture: 'tap' });
   assert.equal(r3.effects[0].type, 'noop');
 });
@@ -270,4 +270,41 @@ test('empty flash deck is a safe noop', () => {
   assert.equal(r.effects[0].type, 'noop');
   const body = bodyText(s, NOW);
   assert.equal(body.includes('no cards'), true);
+});
+
+test('flash body renders a future review label without ReferenceError', () => {
+  const s = hydrateState(null, 1000);
+  s.mode = 'flash';
+  s.flash.cards = [{ id: 0, front: 'f', back: 'b', reps: 1, lapses: 0, ease: 2.5, intervalDays: 1, dueAt: 86400000 + 1000, state: 'review', lastQuality: 5 }];
+  s.flash.index = 0;
+  const txt = bodyText(s, 1000);
+  assert.match(txt, /in 1d/);
+});
+
+test('tickState on an empty running cue deck stops cleanly', () => {
+  const s = hydrateState(null, 0);
+  s.mode = 'cuecard';
+  s.cue.deck = { title: 'empty', cards: [] };
+  s.cue.running = true;
+  const r = tickState(s, 500, 500);
+  assert.equal(r.changed, true);
+  assert.equal(r.state.cue.running, false);
+  assert.equal(r.state.cue.elapsedMs, 0);
+});
+
+test('exit gestures request immediate persistence before shutdown or noop', () => {
+  const s = hydrateState(null, 0);
+  const osExit = applyGesture(s, { gesture: 'exit' });
+  assert.deepEqual(osExit.effects.map((e) => e.type), ['persist', 'noop']);
+  assert.equal(osExit.effects[0].immediate, true);
+  const dbl = applyGesture(s, { gesture: 'double' });
+  assert.deepEqual(dbl.effects.map((e) => e.type), ['persist', 'shutdown']);
+  assert.equal(dbl.effects[0].immediate, true);
+});
+
+test('dense uppercase cue input is width-wrapped before reaching the HUD', () => {
+  const deck = normalizeCueDeck({ cards: [{ text: 'ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ ordinary lowercase tail' }] });
+  assert.ok(deck.cards.length >= 1);
+  assert.ok(deck.cards[0].lines.length <= 3);
+  assert.notEqual(deck.cards[0].lines[0].length, 45);
 });

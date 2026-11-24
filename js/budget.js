@@ -61,6 +61,96 @@ export function wrapText(text, width = HUD_COLS) {
   return out;
 }
 
+
+// Conservative proportional-font width estimate in G2 pixels. The firmware
+// font has no public metrics, so this table errs wide for capitals, digits,
+// and symbols. It is a readability guardrail, not a claim of exact glyph
+// metrics; firmware wrapping remains the source of truth on hardware.
+export const G2_TEXT_WIDTH_PX = 560;
+
+export function estimateG2TextWidth(text) {
+  let width = 0;
+  for (const ch of String(text)) {
+    const code = ch.codePointAt(0);
+    if (ch === ' ') width += 5;
+    else if ('.,:;|!\'`'.includes(ch)) width += 5;
+    else if ('iljI[](){}'.includes(ch)) width += 6;
+    else if ('mwMW@%#&'.includes(ch)) width += 17;
+    else if (ch >= 'A' && ch <= 'Z') width += 14;
+    else if (ch >= '0' && ch <= '9') width += 12;
+    else if (code > 127) width += 20;
+    else width += 11;
+  }
+  return width;
+}
+
+function appendG2Word(out, line, word, maxWidth) {
+  const wordWidth = estimateG2TextWidth(word);
+  if (line.length === 0) return { line: word, width: wordWidth };
+  const joined = line + ' ' + word;
+  const joinedWidth = estimateG2TextWidth(joined);
+  if (joinedWidth <= maxWidth && joined.length <= HUD_COLS) return { line: joined, width: joinedWidth };
+  out.push(line);
+  return { line: word, width: wordWidth };
+}
+
+// Width-aware greedy wrap for the proportional firmware font. It still
+// preserves explicit newlines and hard-breaks a single over-wide word.
+export function wrapTextG2(text, maxWidth = G2_TEXT_WIDTH_PX) {
+  const out = [];
+  for (const para of String(text).split('\n')) {
+    const words = para.split(/\s+/).filter((w) => w.length > 0);
+    if (words.length === 0) {
+      out.push('');
+      continue;
+    }
+    let line = '';
+    let lineWidth = 0;
+    for (let word of words) {
+      while (estimateG2TextWidth(word) > maxWidth || word.length > HUD_COLS) {
+        let cut = 1;
+        while (cut < word.length && cut + 1 <= HUD_COLS && estimateG2TextWidth(word.slice(0, cut + 1)) <= maxWidth) cut++;
+        if (line.length > 0) {
+          out.push(line);
+          line = '';
+          lineWidth = 0;
+        }
+        out.push(word.slice(0, cut));
+        word = word.slice(cut);
+      }
+      const next = appendG2Word(out, line, word, maxWidth);
+      line = next.line;
+      lineWidth = next.width;
+    }
+    if (line.length > 0) out.push(line);
+  }
+  return out;
+}
+
+// Width-aware truncation with an ellipsis, falling back to a hard cut for
+// very narrow budgets.
+export function clampToWidth(value, maxWidth = G2_TEXT_WIDTH_PX) {
+  const s = String(value);
+  if (estimateG2TextWidth(s) <= maxWidth) return s;
+  const ellipsis = '...';
+  const ellipsisWidth = estimateG2TextWidth(ellipsis);
+  if (maxWidth <= ellipsisWidth) {
+    let hard = '';
+    for (const ch of s) {
+      if (estimateG2TextWidth(hard + ch) > maxWidth) break;
+      hard += ch;
+    }
+    return hard;
+  }
+  let out = '';
+  for (const ch of s) {
+    if (estimateG2TextWidth(out + ch) + ellipsisWidth > maxWidth) break;
+    out += ch;
+  }
+  const trimmed = out.replace(/\s+\S*$/, '').trimEnd();
+  return (trimmed.length > 0 ? trimmed : out.trimEnd()) + ellipsis;
+}
+
 // Clamp a string to maxChars characters, cutting at the last word
 // boundary and appending '...'. Hard-cuts when no boundary exists.
 export function clampToChars(value, maxChars = HUD_COLS) {

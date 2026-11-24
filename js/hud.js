@@ -2,9 +2,9 @@
 // Even Hub page specs (containers, menu, content) and a gesture state
 // machine shared by the glasses, the simulator and the browser preview.
 
-import { HUD_COLS, wrapText, clampToChars, fitLines, paginate } from './budget.js';
+import { HUD_COLS, wrapTextG2, clampToWidth, clampToChars, fitLines, paginate } from './budget.js';
 import { scheduleCards, pacerPosition, driftStatus, pacerBar, formatClock } from './pacer.js';
-import { isDue, nextDueIndex, rateEasy, rateHard } from './sm2.js';
+import { isDue, nextDueIndex, nextReviewLabel, rateEasy, rateHard } from './sm2.js';
 import {
   taskWindow,
   remainingMs,
@@ -147,7 +147,7 @@ function focusBody(ag, now) {
   for (const t of win.items) {
     const mark = t.selected ? '>' : ' ';
     const box = t.done ? '[x]' : '[ ]';
-    lines.push(mark + ' ' + box + ' ' + clampToChars(t.title, 38));
+    lines.push(mark + ' ' + box + ' ' + clampToWidth(clampToChars(t.title, 38), 430));
   }
   while (lines.length < 5) lines.push('');
   lines.push('tap:start/pause  swipe:task  hold:check');
@@ -171,7 +171,7 @@ function flashBody(flash, now) {
   const label = isDue(card, now) ? 'DUE' : nextReviewLabel(card, now);
   lines.push('CARD ' + (i + 1) + '/' + n + ' | ' + due + ' due | ' + label);
   const face = flash.flipped ? card.back : card.front;
-  const wrapped = wrapText(face, HUD_COLS);
+  const wrapped = wrapTextG2(face);
   const fit = fitLines(wrapped, 4);
   for (const l of fit.lines) lines.push(l);
   while (lines.length < 5) lines.push('');
@@ -194,7 +194,7 @@ function briefBody(brief) {
   lines.push('BRIEF ' + (i + 1) + '/' + Math.max(1, n) + done);
   const card = cards[i] || [];
   if (card.length === 0) lines.push('- no briefing loaded');
-  for (const b of card.slice(0, 4)) lines.push('- ' + clampToChars(b, HUD_COLS - 2));
+  for (const b of card.slice(0, 4)) lines.push('- ' + clampToWidth(clampToChars(b, HUD_COLS - 2), 520));
   while (lines.length < 5) lines.push('');
   lines.push('tap:next  swipe:prev/next  hold:done');
   return lines.join('\n');
@@ -257,15 +257,15 @@ export function applyGesture(state, g) {
     return { state, effects: [{ type: 'noop' }] };
   }
   if (gesture === 'exit') {
-    return { state, effects: [{ type: 'unsub' }] };
+    return { state, effects: [{ type: 'persist', immediate: true }, { type: 'noop' }] };
   }
   if (gesture === 'double') {
-    return { state, effects: [{ type: 'shutdown', exitMode: 1 }] };
+    return { state, effects: [{ type: 'persist', immediate: true }, { type: 'shutdown', exitMode: 1 }] };
   }
   if (gesture === 'menu') {
     const item = MENU_ITEMS.find((m) => m.id === g.itemID);
     if (!item) return { state, effects: [{ type: 'noop' }] };
-    if (item.mode === 'exit') return { state, effects: [{ type: 'shutdown', exitMode: 1 }] };
+    if (item.mode === 'exit') return { state, effects: [{ type: 'persist', immediate: true }, { type: 'shutdown', exitMode: 1 }] };
     if (item.mode === state.mode) return { state, effects: [{ type: 'noop' }] };
     return withMode(state, item.mode);
   }
@@ -274,7 +274,7 @@ export function applyGesture(state, g) {
     if (gesture === 'tap') {
       const idx = typeof g.index === 'number' ? g.index : -1;
       if (idx >= 0 && idx < MODES.length) return withMode(state, MODES[idx]);
-      if (idx === MODES.length) return { state, effects: [{ type: 'shutdown', exitMode: 1 }] };
+      if (idx === MODES.length) return { state, effects: [{ type: 'persist', immediate: true }, { type: 'shutdown', exitMode: 1 }] };
     }
     return { state, effects: [{ type: 'noop' }] };
   }
@@ -381,6 +381,9 @@ export function tickState(state, dtMs, now) {
   if (s.mode === 'cuecard' && s.cue.running && dtMs > 0) {
     const elapsedMs = s.cue.elapsedMs + dtMs;
     const schedule = scheduleCards(s.cue.deck.cards, s.cue.wpm);
+    if (schedule.length === 0) {
+      return { state: { ...s, cue: { ...s.cue, running: false, elapsedMs: 0, index: 0 } }, changed: true };
+    }
     const pos = pacerPosition(schedule, elapsedMs);
     // Auto-advance moves forward only: a card the speaker swiped to
     // by hand is never yanked back by the clock.

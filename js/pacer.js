@@ -71,7 +71,7 @@ export function driftStatus(schedule, actualIndex, elapsedMs) {
 export function pacerBar(progress, width = 12) {
   const p = Math.max(0, Math.min(1, progress));
   const filled = Math.round(p * width);
-  return '#'.repeat(filled) + '-'.repeat(Math.max(0, width - filled));
+  return '━'.repeat(filled) + '─'.repeat(Math.max(0, width - filled));
 }
 
 // ms -> 'MM:SS'

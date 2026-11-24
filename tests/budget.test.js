@@ -8,6 +8,10 @@ import {
   paginate,
   utf8Len,
   validatePageSpec,
+  estimateG2TextWidth,
+  wrapTextG2,
+  clampToWidth,
+  G2_TEXT_WIDTH_PX,
 } from '../js/budget.js';
 import { buildPage, homeSpec } from '../js/hud.js';
 
@@ -269,4 +273,28 @@ test('validatePageSpec enforces image container bounds', () => {
 
 test('every GlanceLens page spec passes its own validator', () => {
   assert.deepEqual(validatePageSpec(homeSpec()), []);
+});
+
+test('estimateG2TextWidth charges capitals wider than lowercase', () => {
+  assert.ok(estimateG2TextWidth('AAAAA') > estimateG2TextWidth('lllll'));
+  assert.ok(estimateG2TextWidth('WWWW') > estimateG2TextWidth('iiii'));
+});
+
+test('wrapTextG2 keeps ordinary prose inside the proportional pixel budget', () => {
+  const lines = wrapTextG2('A speaker script line with ordinary mixed case words and enough length to wrap naturally');
+  assert.ok(lines.length >= 2);
+  for (const line of lines) assert.ok(estimateG2TextWidth(line) <= G2_TEXT_WIDTH_PX);
+});
+
+test('wrapTextG2 hard-breaks an over-wide uppercase token', () => {
+  const lines = wrapTextG2('ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ', 180);
+  assert.ok(lines.length >= 3);
+  for (const line of lines) assert.ok(estimateG2TextWidth(line) <= 180);
+});
+
+test('clampToWidth ellipsizes dense uppercase text but keeps fitting text verbatim', () => {
+  assert.equal(clampToWidth('ordinary lowercase cue text'), 'ordinary lowercase cue text');
+  const dense = clampToWidth('ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ', 180);
+  assert.ok(dense.endsWith('...'));
+  assert.ok(estimateG2TextWidth(dense) <= 190);
 });

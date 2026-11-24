@@ -2,7 +2,7 @@
 // state persistence and built-in sample content. All validation is
 // deterministic and side-effect free.
 
-import { wrapText, HUD_COLS, clampToChars } from './budget.js';
+import { wrapTextG2, HUD_COLS, clampToChars } from './budget.js';
 import { newCard } from './sm2.js';
 import { createAgenda } from './agenda.js';
 import { summarize } from './digest.js';
@@ -21,7 +21,7 @@ export function normalizeCueDeck(input) {
   for (const raw of rawCards) {
     const text = typeof raw === 'string' ? raw : String((raw && (raw.text || raw.lines && raw.lines.join('\n'))) || '');
     if (text.trim().length === 0) continue;
-    const wrapped = wrapText(text, HUD_COLS);
+    const wrapped = wrapTextG2(text);
     if (wrapped.length === 0) continue;
     for (let i = 0; i < wrapped.length; i += 3) {
       cards.push({ id: id++, lines: wrapped.slice(i, i + 3) });

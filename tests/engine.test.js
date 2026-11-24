@@ -170,3 +170,35 @@ test('failed probe falls back to sim-mock', async () => {
     delete globalThis.window;
   }
 });
+
+test('importState restores mode, indexes and briefing done flags in one render', async () => {
+  clock = NOW;
+  const { engine, renders, persists } = rig(hydrateState(null, NOW));
+  await engine.start(hydrateState(null, NOW));
+  const next = hydrateState(null, NOW);
+  next.mode = 'brief';
+  next.brief.index = 1;
+  next.brief.done = next.brief.cards.map((_, i) => i === 1);
+  next.cue.index = 2;
+  await engine.importState(next);
+  assert.equal(engine.getState().mode, 'brief');
+  assert.equal(engine.getState().brief.index, 1);
+  assert.equal(engine.getState().brief.done[1], true);
+  assert.equal(renders[renders.length - 1].mode, 'brief');
+  assert.equal(persists.length >= 1, true);
+});
+
+test('setAiSettings replaces ai config immutably and persists immediately', async () => {
+  clock = NOW;
+  const { engine, persists } = rig(hydrateState(null, NOW));
+  const initial = hydrateState(null, NOW);
+  await engine.start(initial);
+  const before = engine.getState().ai;
+  await engine.setAiSettings({ enabled: true, baseUrl: 'https://example.invalid/v1', model: 'test-model' });
+  const after = engine.getState().ai;
+  assert.equal(after.enabled, true);
+  assert.equal(after.model, 'test-model');
+  assert.notEqual(after, before);
+  assert.equal(before.enabled, false);
+  assert.equal(persists.length >= 1, true);
+});

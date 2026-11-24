@@ -36,7 +36,7 @@ js/                 pure deterministic modules (mutation-tested):
   hud.js            page spec builder per mode (SDK container budgets enforced)
   budget.js         576x288 geometry + container-limit validator
   gestures.js       event envelope classifier (tap/scroll/double/hold)
-  pacer.js          WPM schedule, position, pace status
+  pacer.js          WPM schedule, position, Unicode-block pace status
   agenda.js         sprint timer + task list state
   sm2.js            SM-2 spaced repetition scheduler
   digest.js         extractive summarizer -> <=45-char bullets
@@ -45,7 +45,7 @@ vendor/even_hub_sdk byte-identical copy of @evenrealities/even_hub_sdk@0.0.16
                     dist (verified by scripts/vendor-check.mjs)
 scripts/            serve.mjs (static dev server), cdp-audit.mjs (headless
                     Chrome verification), stage.mjs, vendor-check.mjs
-tests/              node --test suite, 143 tests
+tests/              node --test suite, 155 tests
 ```
 
 Data stays on device: companion state persists in localStorage
@@ -73,12 +73,30 @@ the AI pane is off by default, is never required, and ships no keys.
   reports `evenhub` when `window.flutter_inappwebview` is actually injected by
   the Even Hub app or the official simulator.
 
+
+### Glanceability engineering
+
+The HUD model treats the firmware font as proportional, because the official
+docs say it is not monospaced. User-authored cue and flashcard text is wrapped
+by a conservative pixel-width estimator as well as the app's 45-column glance
+budget. Dense uppercase lines therefore break before firmware wrapping can
+spill a row. Progress bars use the documented `━` and `─` block glyphs rather
+than ASCII art. The browser preview uses proportional type for the same reason:
+it is an approximation of the container contract, not a false monospace ideal.
+
+State transitions are split by cost. Mode changes rebuild the page; clock,
+flip, cursor, rating and pacer movement use two independent in-place text
+upgrades issued concurrently. Shutdown, system-exit, page-hide and visibility
+loss flush state immediately instead of waiting for the normal 300 ms debounce.
+JSON import now restores the whole exported snapshot, including mode, briefing
+progress, card position and done flags.
+
 ## Commands
 
 ```bash
 npm install                 # public deps: SDK, simulator, CLI
 npm run dev                 # static server on http://localhost:5173
-npm test                    # 143 tests, node --test
+npm test                    # 155 tests, node --test
 npm run audit               # headless Chrome CDP audit (31 checks)
 npx evenhub-simulator http://localhost:5173   # official simulator
 npm run vendor:check        # prove vendored SDK == npm dist bytes

@@ -115,8 +115,9 @@ async function main() {
     onStatus: (msg) => {
       if (msg && msg.level === 'error') setStatus('page spec rejected: ' + msg.errors.join('; '), true);
     },
-    onPersist: (s) => {
+    onPersist: (s, meta = {}) => {
       clearTimeout(saveTimer);
+      if (meta.immediate) return transport.storageSet(STATE_KEY, serializeState(s)).catch(() => {});
       saveTimer = setTimeout(() => {
         transport.storageSet(STATE_KEY, serializeState(s)).catch(() => {});
       }, 300);
@@ -168,7 +169,10 @@ async function main() {
   // --- tabs -------------------------------------------------------------
   $$('nav.tabs button').forEach((b) =>
     b.addEventListener('click', () => {
-      $$('nav.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+      $$('nav.tabs button').forEach((x) => {
+        x.classList.toggle('on', x === b);
+        x.setAttribute('aria-selected', x === b ? 'true' : 'false');
+      });
       $$('section.pane').forEach((p) => p.classList.toggle('on', p.id === 'pane-' + b.dataset.tab));
     })
   );
@@ -287,11 +291,7 @@ async function main() {
   $('#data-import').addEventListener('click', async () => {
     try {
       const s = hydrateState($('#data-src').value ? JSON.parse($('#data-src').value) : null, Date.now());
-      await engine.loadCueDeck(s.cue.deck);
-      await engine.setCueWpm(s.cue.wpm);
-      await engine.loadAgenda(s.focus);
-      await engine.loadFlashCards(s.flash.cards);
-      await engine.loadBrief(s.brief.cards);
+      await engine.importState(s);
       setStatus('state imported');
     } catch (e) {
       setStatus('import failed: ' + e.message, true);
@@ -300,25 +300,22 @@ async function main() {
   $('#data-reset').addEventListener('click', async () => {
     localStorage.removeItem(STATE_KEY);
     const fresh = hydrateState(null, Date.now());
-    await engine.loadCueDeck(fresh.cue.deck);
-    await engine.setCueWpm(fresh.cue.wpm);
-    await engine.loadAgenda(fresh.focus);
-    await engine.loadFlashCards(fresh.flash.cards);
-    await engine.loadBrief(fresh.brief.cards);
+    await engine.importState(fresh);
     setStatus('state reset to samples');
   });
 
   // --- ai tab ---------------------------------------------------------------
-  $('#ai-save').addEventListener('click', () => {
-    const s = engine.getState();
-    s.ai.enabled = $('#ai-enabled').checked;
-    s.ai.baseUrl = $('#ai-base').value.trim();
-    s.ai.model = $('#ai-model').value.trim() || 'gpt-4o-mini';
+  $('#ai-save').addEventListener('click', async () => {
+    const ai = {
+      enabled: $('#ai-enabled').checked,
+      baseUrl: $('#ai-base').value.trim(),
+      model: $('#ai-model').value.trim() || 'gpt-4o-mini',
+    };
     if ($('#ai-key').value) localStorage.setItem(KEY_KEY, $('#ai-key').value);
     else localStorage.removeItem(KEY_KEY);
-    $('#ai-state').textContent = s.ai.enabled ? 'enabled' : 'offline mode';
-    transport.storageSet(STATE_KEY, serializeState(s)).catch(() => {});
-    setStatus('ai settings saved' + (s.ai.enabled ? ' (endpoint enabled)' : ' (offline mode)'));
+    await engine.setAiSettings(ai);
+    $('#ai-state').textContent = ai.enabled ? 'enabled' : 'offline mode';
+    setStatus('ai settings saved' + (ai.enabled ? ' (endpoint enabled)' : ' (offline mode)'));
   });
 
   // clock cadence for pacer + sprint countdown
@@ -332,6 +329,10 @@ async function main() {
       ticking = false;
     }
   }, 500);
+
+  const flushState = () => transport.storageSet(STATE_KEY, serializeState(engine.getState())).catch(() => {});
+  window.addEventListener('pagehide', flushState);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushState(); });
 
   window.__glance = { engine, transport, state: () => engine.getState() };
   setStatus('ready - ' + transport.kind + ' transport');

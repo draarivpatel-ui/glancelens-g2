@@ -141,3 +141,13 @@ test('formatCountdown renders MM:SS and clamps negatives', () => {
   assert.equal(formatCountdown(-100), '00:00');
   assert.equal(formatCountdown(61000), '01:01');
 });
+
+test('negative clock movement never adds time back to a sprint', () => {
+  const a0 = ag();
+  const running = sprintToggle(a0, 10000);
+  assert.equal(remainingMs(running, 5000), running.sprint.durationMs);
+  const paused = sprintToggle(running, 5000);
+  assert.equal(paused.sprint.elapsedMs, 0);
+  const again = sprintToggle(paused, 4000);
+  assert.equal(sprintTick(again, 1000), again);
+});

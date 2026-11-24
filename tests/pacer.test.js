@@ -92,11 +92,11 @@ test('driftStatus measures being ahead', () => {
 });
 
 test('pacerBar fills proportionally and clamps', () => {
-  assert.equal(pacerBar(0, 10), '----------');
-  assert.equal(pacerBar(1, 10), '##########');
-  assert.equal(pacerBar(0.5, 10), '#####-----');
-  assert.equal(pacerBar(1.7, 4), '####');
-  assert.equal(pacerBar(-0.5, 4), '----');
+  assert.equal(pacerBar(0, 10), '──────────');
+  assert.equal(pacerBar(1, 10), '━━━━━━━━━━');
+  assert.equal(pacerBar(0.5, 10), '━━━━━─────');
+  assert.equal(pacerBar(1.7, 4), '━━━━');
+  assert.equal(pacerBar(-0.5, 4), '────');
 });
 
 test('formatClock renders MM:SS', () => {
@@ -104,4 +104,12 @@ test('formatClock renders MM:SS', () => {
   assert.equal(formatClock(61000), '01:01');
   assert.equal(formatClock(59999), '01:00');
   assert.equal(formatClock(-500), '00:00');
+});
+
+test('pacerBar uses documented G2 block glyphs and stays at requested width', () => {
+  const bar = pacerBar(0.5, 12);
+  assert.equal([...bar].length, 12);
+  assert.match(bar, /^━+─+$/);
+  assert.equal(pacerBar(0, 4), '────');
+  assert.equal(pacerBar(1, 4), '━━━━');
 });

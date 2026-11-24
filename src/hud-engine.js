@@ -48,8 +48,10 @@ export function createHudEngine(options) {
     }
     if (!created || state.mode === 'home') return render(!created);
     // Flicker-free in-place updates for both text containers.
-    await transport.upgradeText({ containerID: 1, containerName: 'hudtop', content: built.header });
-    await transport.upgradeText({ containerID: 2, containerName: 'hudbody', content: built.body });
+    await Promise.all([
+      transport.upgradeText({ containerID: 1, containerName: 'hudtop', content: built.header }),
+      transport.upgradeText({ containerID: 2, containerName: 'hudbody', content: built.body }),
+    ]);
     if (onRender) onRender(built.spec, state);
     return true;
   }
@@ -61,7 +63,7 @@ export function createHudEngine(options) {
       if (e.type === 'shutdown') await transport.shutdown(e.exitMode);
       else if (e.type === 'rebuild') await render(false);
       else if (e.type === 'upgrade') await upgrade();
-      else if (e.type === 'persist' && onPersist) onPersist(state);
+      else if (e.type === 'persist' && onPersist) await onPersist(state, { immediate: Boolean(e.immediate) });
     }
   }
 
@@ -105,6 +107,16 @@ export function createHudEngine(options) {
       state = { ...state, mode };
       await render(false);
       if (onPersist) onPersist(state);
+    },
+
+    async importState(nextState) {
+      state = nextState;
+      await render(false);
+      if (onPersist) await onPersist(state, { immediate: true });
+    },
+    async setAiSettings(ai) {
+      state = { ...state, ai: { ...state.ai, ...ai } };
+      if (onPersist) await onPersist(state, { immediate: true });
     },
     async loadCueDeck(deck) {
       state = { ...state, cue: { ...state.cue, deck, index: 0, elapsedMs: 0, running: false } };
