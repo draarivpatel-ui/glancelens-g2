@@ -1,0 +1,28 @@
+GlanceLens puts four tiny work assistants on the Even G2 smart glasses.
+This is the phone companion. The smoked panel on the left renders the real per-eye canvas, 576 by 288 pixels of phosphor green.
+Every container, character and gesture follows the Even Hub budgets, so what the lens shows is what the glasses draw.
+One glance, one tap, done.
+
+Cue Cards is a teleprompter that knows your pace.
+One tap starts the run, and the pacer bar tracks your target words per minute.
+The drift flag calls out exactly how far ahead or behind you are, and a swipe walks to the next card without touching the phone.
+
+Focus Sprint keeps a countdown and your next three tasks in view.
+Tap starts the clock, a swipe moves the cursor, and one long press checks a task off.
+
+Flashcards run real SM-2 spaced repetition, entirely on device.
+Tap flips the card, and the footer prices the easy and hard intervals before you commit.
+Tap again and SM-2 reschedules the card on the spot.
+
+Briefing turns pasted notes into glance-sized bullets.
+The summarizer is deterministic and fully offline. No API key, no account, no network call.
+Hit distill and the bullets land on the lens, 45 characters each, paginated into cards a swipe apart.
+
+Read the badge up top. It says sim-mock, and that is the honest state.
+Inside a real Even Hub host, the same code drives the glasses through createStartUpPageContainer and textContainerUpgrade. In a browser it runs on the mock, so anyone can try every mode.
+The telemetry strip counts every transport call and its latency, and the meter under the lens enforces the 1000 character text budget.
+Every gesture also maps to a key, so the demo runs on a keyboard alone.
+
+Underneath, pure modules hold the HUD model, the budget rules, the pacer, the agenda and SM-2.
+143 tests guard all of it, and the whole state serializes to one JSON blob in the data tab.
+GlanceLens. One glance, one tap, done.

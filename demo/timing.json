@@ -1,0 +1,168 @@
+{
+ "voice": "Samantha",
+ "rate": 170,
+ "sr": 24000,
+ "lead": 0.6,
+ "gap_sent": 0.3,
+ "gap_para": 0.75,
+ "tail": 1,
+ "total": 130.904,
+ "wav_seconds": 130.904,
+ "words": 335,
+ "sentences": [
+  {
+   "para": 0,
+   "sent": 0,
+   "text": "GlanceLens puts four tiny work assistants on the Even G2 smart glasses.",
+   "dur": 4.566,
+   "start": 0.6
+  },
+  {
+   "para": 0,
+   "sent": 1,
+   "text": "This is the phone companion. The smoked panel on the left renders the real per-eye canvas, 576 by 288 pixels of phosphor green.",
+   "dur": 9.228,
+   "start": 5.466
+  },
+  {
+   "para": 0,
+   "sent": 2,
+   "text": "Every container, character and gesture follows the Even Hub budgets, so what the lens shows is what the glasses draw.",
+   "dur": 6.893,
+   "start": 14.995
+  },
+  {
+   "para": 0,
+   "sent": 3,
+   "text": "One glance, one tap, done.",
+   "dur": 2.51,
+   "start": 22.188
+  },
+  {
+   "para": 1,
+   "sent": 0,
+   "text": "Cue Cards is a teleprompter that knows your pace.",
+   "dur": 2.843,
+   "start": 25.448
+  },
+  {
+   "para": 1,
+   "sent": 1,
+   "text": "One tap starts the run, and the pacer bar tracks your target words per minute.",
+   "dur": 4.495,
+   "start": 28.59
+  },
+  {
+   "para": 1,
+   "sent": 2,
+   "text": "The drift flag calls out exactly how far ahead or behind you are, and a swipe walks to the next card without touching the phone.",
+   "dur": 7.001,
+   "start": 33.385
+  },
+  {
+   "para": 2,
+   "sent": 0,
+   "text": "Focus Sprint keeps a countdown and your next three tasks in view.",
+   "dur": 3.612,
+   "start": 41.137
+  },
+  {
+   "para": 2,
+   "sent": 1,
+   "text": "Tap starts the clock, a swipe moves the cursor, and one long press checks a task off.",
+   "dur": 5.387,
+   "start": 45.049
+  },
+  {
+   "para": 3,
+   "sent": 0,
+   "text": "Flashcards run real SM-2 spaced repetition, entirely on device.",
+   "dur": 4.727,
+   "start": 51.186
+  },
+  {
+   "para": 3,
+   "sent": 1,
+   "text": "Tap flips the card, and the footer prices the easy and hard intervals before you commit.",
+   "dur": 4.923,
+   "start": 56.212
+  },
+  {
+   "para": 3,
+   "sent": 2,
+   "text": "Tap again and SM-2 reschedules the card on the spot.",
+   "dur": 3.228,
+   "start": 61.435
+  },
+  {
+   "para": 4,
+   "sent": 0,
+   "text": "Briefing turns pasted notes into glance-sized bullets.",
+   "dur": 3.081,
+   "start": 65.412
+  },
+  {
+   "para": 4,
+   "sent": 1,
+   "text": "The summarizer is deterministic and fully offline. No API key, no account, no network call.",
+   "dur": 6.432,
+   "start": 68.794
+  },
+  {
+   "para": 4,
+   "sent": 2,
+   "text": "Hit distill and the bullets land on the lens, 45 characters each, paginated into cards a swipe apart.",
+   "dur": 6.59,
+   "start": 75.526
+  },
+  {
+   "para": 5,
+   "sent": 0,
+   "text": "Read the badge up top. It says sim-mock, and that is the honest state.",
+   "dur": 4.14,
+   "start": 82.867
+  },
+  {
+   "para": 5,
+   "sent": 1,
+   "text": "Inside a real Even Hub host, the same code drives the glasses through createStartUpPageContainer and textContainerUpgrade. In a browser it runs on the mock, so anyone can try every mode.",
+   "dur": 11.224,
+   "start": 87.307
+  },
+  {
+   "para": 5,
+   "sent": 2,
+   "text": "The telemetry strip counts every transport call and its latency, and the meter under the lens enforces the 1000 character text budget.",
+   "dur": 7.918,
+   "start": 98.831
+  },
+  {
+   "para": 5,
+   "sent": 3,
+   "text": "Every gesture also maps to a key, so the demo runs on a keyboard alone.",
+   "dur": 4.617,
+   "start": 107.049
+  },
+  {
+   "para": 6,
+   "sent": 0,
+   "text": "Underneath, pure modules hold the HUD model, the budget rules, the pacer, the agenda and SM-2.",
+   "dur": 6.893,
+   "start": 112.417
+  },
+  {
+   "para": 6,
+   "sent": 1,
+   "text": "143 tests guard all of it, and the whole state serializes to one JSON blob in the data tab.",
+   "dur": 6.423,
+   "start": 119.609
+  },
+  {
+   "para": 6,
+   "sent": 2,
+   "text": "GlanceLens. One glance, one tap, done.",
+   "dur": 3.572,
+   "start": 126.332
+  }
+ ]
+}

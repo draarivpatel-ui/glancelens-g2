@@ -12,7 +12,10 @@
     "simulate": "evenhub-simulator http://localhost:5173",
     "vendor:check": "node scripts/vendor-check.mjs",
     "stage": "node scripts/stage.mjs",
-    "pack": "node scripts/stage.mjs && evenhub pack app.json dist"
+    "pack": "node scripts/stage.mjs && evenhub pack app.json dist",
+    "demo:synth": "node scripts/record-demo.mjs synth",
+    "demo:capture": "node scripts/record-demo.mjs capture",
+    "demo:check": "node scripts/record-demo.mjs check"
   },
   "devDependencies": {
     "@evenrealities/even_hub_sdk": "0.0.16",
