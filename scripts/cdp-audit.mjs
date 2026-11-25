@@ -210,11 +210,59 @@ const MODE_CHECK = {
 
 const MODE_MENU = { cuecard: 1, focus: 2, flash: 3, brief: 4 };
 
+// Every HUD text container must hold its content without firmware-style
+// rewrapping (rendered rows == authored lines) and without clipping.
+const HUD_FIT = `(() => {
+  const out = [];
+  document.querySelectorAll('#g2-screen .g2c-text').forEach((box) => {
+    const pre = box.querySelector('pre');
+    const cs = getComputedStyle(box);
+    const inner = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const lh = parseFloat(getComputedStyle(pre).lineHeight);
+    const lines = pre.textContent.split('\\n').length;
+    const rows = Math.round(pre.offsetHeight / lh);
+    out.push({ name: box.dataset.name, lines, rows, ok: rows === lines && pre.offsetHeight <= inner + 0.5 && pre.scrollWidth <= pre.clientWidth + 0.5 });
+  });
+  document.querySelectorAll('#g2-screen .g2c-list').forEach((box) => {
+    const list = box.querySelector('.g2list');
+    const rowsOk = [...list.children].every((r) => r.scrollWidth <= r.clientWidth + 0.5);
+    out.push({ name: box.dataset.name, lines: list.children.length, rows: list.children.length, ok: rowsOk && list.scrollHeight <= box.clientHeight + 0.5 });
+  });
+  return out;
+})()`;
+async function checkHudFit(label) {
+  const fit = await evalJs(HUD_FIT);
+  const bad = fit.filter((f) => !f.ok);
+  check(`${label} HUD text fits containers`, fit.length >= 1 && bad.length === 0, fit.map((f) => f.name + ' ' + f.rows + '/' + f.lines).join(', '));
+}
+
+// No control label is clipped and every control keeps a usable target.
+const CONTROL_FIT = `(() => {
+  const bad = [];
+  let small = [];
+  document.querySelectorAll('button, kbd, .badge, .mode-chip, #telemetry dt, #telemetry dd').forEach((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return;
+    if (el.scrollWidth > el.clientWidth + 1) bad.push((el.id || el.dataset.menu || el.dataset.g || el.dataset.tab || el.textContent.trim()).slice(0, 24));
+    if (el.tagName === 'BUTTON' && r.height < 40) small.push((el.id || el.dataset.tab || el.dataset.menu || el.textContent.trim()).slice(0, 24) + ':' + Math.round(r.height));
+  });
+  document.querySelectorAll('header.top, nav.tabs, .pad, .menurow, .row, .lens-meta, #telemetry, .keys').forEach((el) => {
+    if (el.offsetParent !== null && el.scrollWidth > el.clientWidth + 1) bad.push('overflow:' + (el.id || el.className));
+  });
+  return { bad, small };
+})()`;
+async function checkControls(label) {
+  const c = await evalJs(CONTROL_FIT);
+  check(`${label} no clipped control labels`, c.bad.length === 0, c.bad.join(', '));
+  check(`${label} buttons at least 40px tall`, c.small.length === 0, c.small.join(', '));
+}
+
 let exitCode = 0;
 try {
   const viewports = [
     { name: 'desktop', w: 1600, h: 1000, mobile: false },
     { name: 'desktop-1440', w: 1440, h: 900, mobile: false },
+    { name: 'laptop-1200', w: 1200, h: 800, mobile: false },
     { name: 'mobile', w: 390, h: 844, mobile: true },
   ];
   const shots = [];
@@ -250,6 +298,11 @@ try {
         && r.left >= g.left - 0.5 && r.right <= g.right + 0.5 && r.bottom <= g.bottom + 0.5, scale: +(r.width / 576).toFixed(3) };
     })()`);
     check(`${vp.name}: lens shows full 576x288 canvas`, lens.w === 576 && lens.h === 288 && lens.ok, 'scale=' + lens.scale);
+    await checkControls(`${vp.name}:`);
+    check(
+      `${vp.name}: telemetry readout has 6 cells`,
+      await evalJs("document.querySelectorAll('#telemetry > div > dt + dd').length === 6")
+    );
 
     if (vp.name === 'desktop') {
       // all four HUD modes through the real gesture path (menu clicks)
@@ -263,7 +316,21 @@ try {
           `[...document.querySelectorAll('#g2-screen pre')].map(p => p.textContent).join('\\n')`
         );
         check(`desktop: ${mode} renders "${marker}"`, bodyTxt.includes(marker), bodyTxt.slice(0, 60).replace(/\n/g, ' | '));
+        await checkHudFit(`desktop: ${mode}`);
       }
+      // flipped flashcard (rating hint line) and the home list
+      await clickEl('[data-menu="3"]');
+      await sleep(300);
+      await clickEl('[data-g="tap"]');
+      await sleep(350);
+      check('desktop: tap flips flashcard', await evalJs('window.__glance.state().flash.flipped === true'));
+      await checkHudFit('desktop: flash flipped');
+      await clickEl('[data-g="scroll-up"]');
+      await sleep(300);
+      check('desktop: swipe up returns card to its front', await evalJs('window.__glance.state().flash.flipped === false'));
+      await clickEl('[data-menu="5"]');
+      await sleep(350);
+      await checkHudFit('desktop: home');
 
       // keyboard gestures: Enter taps (starts pacer), ArrowDown swipes to card 2
       await clickEl('[data-menu="1"]');
@@ -315,7 +382,7 @@ try {
       await clickEl('[data-menu="2"]');
       await sleep(400);
       shots.push(await shot('companion-desktop-focus-1440x900.png'));
-    } else {
+    } else if (vp.mobile) {
       // mobile WebView: verify mode switching renders via tap path
       await clickEl('[data-menu="3"]');
       await sleep(450);
@@ -324,6 +391,7 @@ try {
         `[...document.querySelectorAll('#g2-screen pre')].map(p => p.textContent).join('\\n')`
       );
       check('mobile: flash renders card', bodyTxt.includes('CARD 1/'));
+      await checkHudFit('mobile: flash');
       shots.push(await shot('companion-mobile-390x844.png'));
     }
   }

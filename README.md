@@ -45,7 +45,7 @@ vendor/even_hub_sdk byte-identical copy of @evenrealities/even_hub_sdk@0.0.16
                     dist (verified by scripts/vendor-check.mjs)
 scripts/            serve.mjs (static dev server), cdp-audit.mjs (headless
                     Chrome verification), stage.mjs, vendor-check.mjs
-tests/              node --test suite, 155 tests
+tests/              node --test suite, 160 tests
 ```
 
 Data stays on device: companion state persists in localStorage
@@ -96,8 +96,8 @@ progress, card position and done flags.
 ```bash
 npm install                 # public deps: SDK, simulator, CLI
 npm run dev                 # static server on http://localhost:5173
-npm test                    # 155 tests, node --test
-npm run audit               # headless Chrome CDP audit (31 checks)
+npm test                    # 160 tests, node --test
+npm run audit               # headless Chrome CDP audit (56 checks)
 npx evenhub-simulator http://localhost:5173   # official simulator
 npm run vendor:check        # prove vendored SDK == npm dist bytes
 npm run stage && npm run pack   # stage dist/ then evenhub pack app.json dist
@@ -116,28 +116,43 @@ npm run stage && npm run pack   # stage dist/ then evenhub pack app.json dist
 Verified in the browser HUD preview and through the SDK's documented call
 path used by the Even Hub simulator; no physical G2 hardware is required by
 the hackathon rules. The CDP audit (`npm run audit`) drives real pointer and
-keyboard events at 1600x1000, 1440x900 and 390x844: 0 console errors, 0
-uncaught exceptions, 0 horizontal overflow, the full 576x288 lens canvas on
-screen at every size, all four modes render and switch.
+keyboard events at 1600x1000, 1440x900, 1200x800 and 390x844: 0 console
+errors, 0 uncaught exceptions, 0 horizontal overflow, no clipped control
+label, every button at least 40 px tall, the full 576x288 lens canvas on
+screen at every size, all four modes render and switch. Every HUD text
+container in every mode (plus the flipped flashcard and the home list) is
+measured in the DOM: rendered rows must equal authored lines, with nothing
+clipped.
 Screenshots: `docs/screenshots/`.
 
 ## Companion design
 
 - Lens preview: the HUD paints into a true 576x288 canvas inside a smoked
-  glass bezel. On narrow screens the whole canvas is scaled as one piece, so
+  glass bezel, inset from the optic's rounded corners so no glyph is ever
+  cropped. On narrow screens the whole canvas is scaled as one piece, so
   container geometry never changes. The SDK's `textColor` 0 to 4 maps to five
   fixed emerald steps (`#0b3d24` up to `#00ff88`) instead of an opacity ramp.
-  Scanlines and vignette are a single overlay that never takes pointer input.
-- A mode chip and a HUD text meter (body characters against the 1000 character
-  create/rebuild limit) sit with the lens; the meter turns amber above 900.
+  A vignette and one soft reflection form a single overlay that never takes
+  pointer input. There are no scanlines, because the G2 is a microLED
+  waveguide, not a raster tube.
+- Preview type is 20 px on a 32 px row pitch (`src/preview.js`). That matches
+  the 11 to 14 px per glyph that `js/budget.js` wraps against, so a line that
+  fills the 560 px wrap budget also fills the preview. Single-row strips such
+  as the header centre their line in the height they actually have.
+- A mode chip, a HUD text meter (body characters against the 1000 character
+  create/rebuild limit, amber above 900) and a six-cell bridge telemetry
+  readout (calls, errors, last call, average, cue cards, due) sit with the
+  lens. The readout cells are built once and only their values change.
 - Gesture bar: swipe up, tap, double tap, hold and swipe down as one physical
-  feeling strip with drawn SVG icons and a press light on each key. The mode
-  menu marks the active mode.
+  feeling strip with drawn SVG icons and a press light that only shows while a
+  gesture fires. The mode menu marks the active mode.
+- Layout: two columns from 1260 px up, one column below, so the editor tabs
+  never overflow at laptop widths.
 - The transport badge only lights green when the real Even Hub bridge is
   present; `sim-mock` stays a hollow neutral marker.
 - System font stacks only, no web fonts or CDN assets. Every UI text color
   pair clears WCAG AA (lowest 5.14:1). The dimmest HUD level the app uses
-  (level 1, the header) is 6.89:1 on the glass black, before the scanline
+  (level 1, the header) is 6.89:1 on the glass black, before the vignette
   overlay.
   Motion is short and off under `prefers-reduced-motion`.
 

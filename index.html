@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b0c0e" />
     <link rel="icon" href="data:," />
     <title>GlanceLens</title>
     <style>
@@ -38,11 +39,13 @@
         --hud-black: #020403;
 
         --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+        --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", system-ui, sans-serif;
         --mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
-        --r-lg: 14px;
+        --r-lg: 16px;
         --r-md: 10px;
-        --r-sm: 7px;
+        --r-sm: 8px;
         --ease: cubic-bezier(0.16, 1, 0.3, 1);
+        --gutter: 24px;
       }
       * { box-sizing: border-box; }
       html, body {
@@ -55,68 +58,75 @@
         touch-action: manipulation;
         -webkit-text-size-adjust: 100%;
         -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
         overscroll-behavior: none;
       }
       ::selection { background: rgba(0, 255, 136, 0.28); color: var(--ti-hi); }
       * { scrollbar-width: thin; scrollbar-color: var(--hair-strong) transparent; }
       ::-webkit-scrollbar { width: 10px; height: 10px; }
       ::-webkit-scrollbar-thumb { background: var(--hair-strong); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+      ::-webkit-resizer { background: transparent; }
       :focus { outline: none; }
       :focus-visible { outline: 2px solid var(--em-ui); outline-offset: 2px; }
-      button { font-family: inherit; }
+      button { font-family: inherit; -webkit-tap-highlight-color: transparent; }
       svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
       #app { display: flex; flex-direction: column; min-height: 100vh; }
 
       /* header ------------------------------------------------------------ */
       header.top {
-        display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap;
-        padding: 14px max(24px, calc((100% - 1312px) / 2)); border-bottom: 1px solid var(--hair);
+        display: flex; align-items: center; justify-content: space-between; gap: 12px 20px;
+        padding: 16px max(var(--gutter), calc((100% - 1312px) / 2));
+        border-bottom: 1px solid var(--hair);
         background: linear-gradient(180deg, #111316, var(--obsidian));
       }
-      .brand { display: flex; align-items: center; gap: 10px; }
-      .brand svg { width: 26px; height: 26px; color: var(--em); }
-      h1 { font-size: 18px; margin: 0; font-weight: 640; letter-spacing: -0.01em; color: var(--ti-hi); }
-      .status { display: flex; gap: 8px; flex-wrap: wrap; }
+      .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+      .brand svg { width: 28px; height: 28px; color: var(--em); flex: none; }
+      h1 {
+        margin: 0; color: var(--ti-hi);
+        font: 650 19px/1 var(--display); letter-spacing: -0.02em;
+      }
       .badge {
-        display: inline-flex; align-items: center; gap: 7px;
-        font: 500 11.5px/1 var(--mono); padding: 7px 10px 7px 9px;
-        border: 1px solid var(--hair); border-radius: 999px; color: var(--ti-dim);
-        background: var(--surface); white-space: nowrap;
+        display: inline-flex; align-items: center; gap: 8px; flex: none;
+        padding: 6px 11px 6px 10px; border-radius: 999px;
+        border: 1px solid var(--hair); background: var(--surface);
+        font-size: 12px; line-height: 1; white-space: nowrap; color: var(--ti-dim);
       }
       .badge::before {
-        content: ""; width: 7px; height: 7px; border-radius: 50%;
+        content: ""; width: 7px; height: 7px; border-radius: 50%; flex: none;
         box-shadow: inset 0 0 0 1.5px var(--ti-faint);
       }
-      #badge-mode::before { box-shadow: none; background: var(--ti-faint); border-radius: 2px; }
-      .badge.live { color: var(--em-ui); border-color: var(--em-line); }
+      .badge-v { font: 500 12px/1 var(--mono); color: var(--ti); }
+      .badge.live { border-color: var(--em-line); background: var(--em-wash); }
+      .badge.live .badge-v { color: var(--em-ui); }
       .badge.live::before { background: var(--em); box-shadow: none; }
 
       /* layout ------------------------------------------------------------- */
       main {
-        display: grid; grid-template-columns: minmax(0, 648px) minmax(0, 1fr);
-        gap: 20px; padding: 20px 24px 28px; flex: 0 0 auto;
+        display: grid; grid-template-columns: minmax(0, 660px) minmax(0, 1fr);
+        gap: 20px; padding: 24px var(--gutter) 32px; flex: 0 0 auto;
         width: 100%; max-width: 1360px; margin: 0 auto; align-items: stretch;
       }
-      #g2-wrap { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+      #g2-wrap { display: flex; flex-direction: column; gap: 20px; min-width: 0; align-self: start; }
       .card {
         background: var(--surface); border: 1px solid var(--hair);
-        border-radius: var(--r-lg); padding: 18px;
-        box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px -18px rgba(0, 0, 0, 0.7);
+        border-radius: var(--r-lg); padding: 20px;
+        box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 16px 36px -22px rgba(0, 0, 0, 0.8);
       }
-      .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-      h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--ti-hi); letter-spacing: 0; }
+      .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; margin-bottom: 16px; }
+      h2 { margin: 0; font: 600 14px/1.3 var(--sans); color: var(--ti-hi); letter-spacing: -0.005em; }
       .mode-chip {
         display: inline-flex; align-items: center; gap: 8px;
         font: 600 12px/1 var(--sans); color: var(--em-ui);
-        padding: 6px 10px; border-radius: 999px; background: var(--em-wash); border: 1px solid var(--em-line);
+        padding: 7px 11px; border-radius: 999px; background: var(--em-wash); border: 1px solid var(--em-line);
       }
       .mode-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--em); }
 
       /* lens ---------------------------------------------------------------- */
       .stage { width: 100%; display: flex; justify-content: center; }
       .bezel {
-        display: inline-block; padding: 12px; border-radius: 22px;
+        display: inline-block; padding: 10px; border-radius: 24px;
         background:
           linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 38%),
           linear-gradient(180deg, #24282d, #121417);
@@ -124,21 +134,22 @@
         box-shadow:
           inset 0 1px 0 rgba(255, 255, 255, 0.09),
           inset 0 -1px 0 rgba(0, 0, 0, 0.6),
-          0 18px 40px -16px rgba(0, 0, 0, 0.85),
+          0 22px 44px -18px rgba(0, 0, 0, 0.9),
           0 2px 6px rgba(0, 0, 0, 0.4);
       }
       .glass {
-        position: relative; border-radius: 12px; overflow: hidden;
+        /* the 576x288 active area sits inside the optic, clear of its rounded corners */
+        position: relative; padding: 8px; border-radius: 15px; overflow: hidden;
         background: radial-gradient(120% 140% at 50% 40%, #04100a 0%, var(--hud-black) 62%);
         box-shadow: inset 0 0 0 1px rgba(0, 255, 136, 0.07), inset 0 2px 14px rgba(0, 0, 0, 0.9);
       }
-      /* smoked optic: scanline, vignette and one soft reflection, never over the controls */
+      /* smoked optic: vignette and one soft reflection, never over the controls.
+         No scanlines: the G2 is a microLED waveguide, not a raster tube. */
       .glass::after {
         content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 50;
         background:
           linear-gradient(118deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 32%),
-          radial-gradient(130% 120% at 50% 50%, transparent 58%, rgba(0, 0, 0, 0.55) 100%),
-          repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px);
+          radial-gradient(130% 120% at 50% 50%, transparent 62%, rgba(0, 0, 0, 0.5) 100%);
       }
       #g2-viewport {
         --s: 1;
@@ -150,28 +161,32 @@
         transform: scale(var(--s)); transform-origin: 0 0;
         overflow: hidden; background: transparent;
       }
+      /* G2 content: preview.js sets size and line height from the wrap budget */
       .g2c { position: absolute; overflow: hidden; }
       .g2c pre {
         margin: 0; color: var(--hud-4); white-space: pre-wrap; word-break: break-word;
-        font: 19px/1.62 var(--sans); letter-spacing: 0;
-        text-shadow: 0 0 1px currentColor, 0 0 7px rgba(0, 255, 136, 0.22);
+        font: 400 20px/32px var(--sans); letter-spacing: 0.005em; font-kerning: normal;
+        text-shadow: 0 0 1px currentColor, 0 0 8px rgba(0, 255, 136, 0.24);
       }
+      .g2c[data-name="hudtop"] pre { letter-spacing: 0.04em; }
       .g2list { display: flex; flex-direction: column; padding-top: 4px; }
       .g2li {
-        font: 19px/2.1 var(--mono); color: var(--hud-4); padding: 0 12px;
-        text-shadow: 0 0 1px currentColor, 0 0 7px rgba(0, 255, 136, 0.22);
+        font: 400 20px/40px var(--sans); color: var(--hud-4); padding: 0 14px;
+        text-shadow: 0 0 1px currentColor, 0 0 8px rgba(0, 255, 136, 0.24);
       }
-      .g2li.sel { background: rgba(0, 255, 136, 0.1); box-shadow: inset 0 0 0 1px rgba(0, 255, 136, 0.45); border-radius: 4px; }
+      .g2li.sel { background: rgba(0, 255, 136, 0.1); box-shadow: inset 0 0 0 1.5px rgba(0, 255, 136, 0.55); border-radius: 6px; }
       .g2c-image { color: var(--hud-1); font: 12px/1.2 var(--mono); display: flex; align-items: center; justify-content: center; }
 
+      /* readout: HUD text budget plus bridge telemetry --------------------- */
+      .readout { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--hair); }
       .lens-meta {
-        display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
-        margin-top: 16px; font-size: 12px; color: var(--ti-dim);
+        display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px;
+        font-size: 12.5px; color: var(--ti-dim);
       }
       #hud-budget-label { font-weight: 500; }
       .meter {
         position: relative; height: 6px; border-radius: 6px; overflow: hidden;
-        background: var(--well); box-shadow: inset 0 0 0 1px var(--hair);
+        background: #090a0c; box-shadow: inset 0 0 0 1px var(--hair);
       }
       .meter > i {
         position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 6px;
@@ -179,16 +194,21 @@
         transition: width 260ms var(--ease);
       }
       .meter.high > i { background: linear-gradient(90deg, #8a6a1e, var(--warn)); }
-      #hud-budget-val { font: 12px/1 var(--mono); color: var(--ti); }
+      #hud-budget-val { font: 500 12px/1 var(--mono); color: var(--ti); }
+      #hud-budget-val span { color: var(--ti-faint); }
       #telemetry {
-        display: flex; gap: 6px 18px; flex-wrap: wrap; font-size: 12px; color: var(--ti-dim);
-        border-top: 1px solid var(--hair); padding-top: 12px; margin-top: 14px;
+        display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+        margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--hair);
       }
-      #telemetry b { color: var(--ti-hi); font: 500 12px/1 var(--mono); margin-left: 4px; }
+      #telemetry > div { min-width: 0; padding: 0 12px; border-left: 1px solid var(--hair); }
+      #telemetry > div:first-child { padding-left: 0; border-left: 0; }
+      #telemetry dt { font-size: 11.5px; line-height: 1.2; color: var(--ti-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #telemetry dd { margin: 6px 0 0; font: 500 14px/1 var(--mono); color: var(--ti-hi); white-space: nowrap; }
+      #telemetry dd small { font: 400 11px/1 var(--mono); color: var(--ti-faint); margin-left: 2px; }
 
       /* controls ------------------------------------------------------------ */
-      .controls h2 + * { margin-top: 12px; }
-      .ctl-block + .ctl-block { margin-top: 20px; }
+      .controls h2 { margin-bottom: 12px; }
+      .ctl-block + .ctl-block { margin-top: 22px; }
       .pad {
         display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
         border-radius: 16px; padding: 4px; gap: 4px;
@@ -197,18 +217,19 @@
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 20px -12px rgba(0, 0, 0, 0.8);
       }
       .pad button {
-        position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-        min-height: 68px; padding: 10px 4px 9px;
+        position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+        min-height: 72px; padding: 10px 4px 9px;
         background: linear-gradient(180deg, #23272c, #1a1d21);
         color: var(--ti); border: 1px solid #30353c; border-radius: 12px;
-        font-size: 12px; font-weight: 500; cursor: pointer;
+        font-size: 12px; font-weight: 500; line-height: 1.2; text-align: center; cursor: pointer;
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.5);
         transition: color 140ms var(--ease), border-color 140ms var(--ease), box-shadow 140ms var(--ease), transform 140ms var(--ease);
       }
       .pad button svg.i { width: 22px; height: 22px; color: var(--ti-dim); transition: color 140ms var(--ease); }
+      /* press light: dark until a gesture fires */
       .pad button::after {
         content: ""; position: absolute; top: 7px; right: 8px; width: 4px; height: 4px; border-radius: 50%;
-        background: #2c3137; transition: background 140ms var(--ease), box-shadow 140ms var(--ease);
+        background: transparent; transition: background 140ms var(--ease), box-shadow 140ms var(--ease);
       }
       .pad button:hover { border-color: #3d434b; color: var(--ti-hi); }
       .pad button:hover svg.i { color: var(--ti); }
@@ -221,73 +242,76 @@
       .pad button:active svg.i, .pad button.fired svg.i { color: var(--em); }
       .pad button.fired::after { background: var(--em); }
 
-      .menurow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 0.7fr); gap: 6px; }
+      .menurow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 0.72fr); gap: 6px; }
       .menurow button {
-        display: flex; align-items: center; justify-content: center; gap: 6px;
-        min-height: 40px; padding: 8px 4px;
+        display: flex; align-items: center; justify-content: center;
+        min-height: 42px; padding: 8px 6px;
         background: var(--raised); color: var(--ti); border: 1px solid var(--hair);
-        border-radius: var(--r-md); font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap;
+        border-radius: var(--r-md); font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
         transition: color 140ms var(--ease), border-color 140ms var(--ease), background 140ms var(--ease);
       }
-      .menurow button::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #343a41; flex: none; }
-      .menurow button[data-menu="9"]::before { display: none; }
       .menurow button[data-menu="9"] { background: transparent; color: var(--ti-dim); }
       .menurow button:hover { border-color: var(--hair-strong); color: var(--ti-hi); }
       .menurow button:active { transform: translateY(1px); }
-      .menurow button[aria-current="true"] { color: var(--em-ui); border-color: var(--em-line); background: var(--em-wash); }
-      .menurow button[aria-current="true"]::before { background: var(--em); }
+      .menurow button[aria-current="true"] {
+        color: var(--em-ui); border-color: var(--em-line); background: var(--em-wash);
+      }
 
-      .keys { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--hair); color: var(--ti-dim); font-size: 12px; }
-      .keys span { display: inline-flex; align-items: center; gap: 6px; }
+      .keys {
+        display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 20px 0 0; padding-top: 16px;
+        border-top: 1px solid var(--hair); color: var(--ti-dim); font-size: 12px;
+      }
+      .keys span { display: inline-flex; align-items: center; gap: 5px; }
       kbd {
         font: 500 11px/1 var(--mono); color: var(--ti); padding: 4px 6px; min-width: 22px; text-align: center;
         border: 1px solid var(--hair-strong); border-bottom-width: 2px; border-radius: 5px; background: var(--raised);
       }
+      .keys span kbd:last-of-type { margin-right: 2px; }
 
       /* editors ------------------------------------------------------------- */
-      #g2-wrap { align-self: start; }
       .editor { min-width: 0; display: flex; flex-direction: column; }
       nav.tabs {
-        display: flex; gap: 2px; margin: 0 0 18px; padding: 3px;
-        background: var(--well); border: 1px solid var(--hair); border-radius: 11px;
+        display: flex; gap: 2px; margin: 0 0 20px; padding: 3px;
+        background: var(--well); border: 1px solid var(--hair); border-radius: 12px;
       }
       nav.tabs button {
         flex: 1 1 auto; background: none; border: 1px solid transparent; color: var(--ti-dim);
-        padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
-        transition: color 140ms var(--ease), background 140ms var(--ease);
+        min-height: 40px; padding: 8px 12px; border-radius: 9px; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
+        transition: color 140ms var(--ease), background 140ms var(--ease), border-color 140ms var(--ease);
       }
       nav.tabs button:hover { color: var(--ti-hi); }
       nav.tabs button.on {
         color: var(--ti-hi); background: var(--raised); border-color: var(--hair-strong);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 3px rgba(0, 0, 0, 0.5);
       }
-      nav.tabs button.on::after { content: ""; display: block; height: 2px; width: 14px; margin: 5px auto -4px; border-radius: 2px; background: var(--em); }
       section.pane { display: none; }
-      section.pane.on { display: flex; flex-direction: column; flex: 1 1 auto; animation: pane-in 220ms var(--ease); }
+      section.pane.on { display: flex; flex-direction: column; flex: 1 1 auto; margin-bottom: 20px; animation: pane-in 220ms var(--ease); }
       section.pane.on > textarea { flex: 1 1 auto; }
       @keyframes pane-in { from { opacity: 0.4; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 
       textarea, input[type="text"], input[type="password"], input[type="number"], input[type="url"] {
         width: 100%; background: var(--well); color: var(--ti-hi);
-        border: 1px solid var(--hair); border-radius: var(--r-md); padding: 11px 12px;
-        font: 13.5px/1.6 var(--sans); caret-color: var(--em);
+        border: 1px solid var(--hair); border-radius: var(--r-md); padding: 12px 14px;
+        font: 14px/1.65 var(--sans); caret-color: var(--em);
         transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
       }
-      textarea.mono, input.mono { font: 12.5px/1.6 var(--mono); }
-      input[type="number"] { font-family: var(--mono); max-width: 160px; }
-      textarea { min-height: 168px; resize: vertical; }
+      input[type="text"], input[type="password"], input[type="number"], input[type="url"] { min-height: 44px; padding-block: 10px; }
+      textarea.mono, input.mono { font: 13px/1.65 var(--mono); }
+      input[type="number"] { font-family: var(--mono); max-width: 168px; }
+      textarea { min-height: 176px; resize: vertical; }
       textarea::placeholder, input::placeholder { color: var(--ti-faint); }
       textarea:hover, input:hover { border-color: var(--hair-strong); }
       textarea:focus, input:focus { outline: none; border-color: var(--em-ui); }
-      input[type="checkbox"] { accent-color: var(--em-ui); width: 15px; height: 15px; margin: 0; }
-      label.f { display: block; color: var(--ti-dim); font-size: 12.5px; font-weight: 500; margin: 16px 0 7px; }
+      input[type="checkbox"] { accent-color: var(--em-ui); width: 16px; height: 16px; margin: 0; }
+      label.f { display: block; color: var(--ti-dim); font-size: 13px; font-weight: 500; margin: 20px 0 8px; }
       .pane > label.f:first-child { margin-top: 0; }
-      label.check { display: flex; align-items: center; gap: 9px; color: var(--ti); font-size: 13px; margin: 16px 0 4px; cursor: pointer; }
-      .row { display: flex; gap: 8px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+      label.check { display: flex; align-items: center; gap: 10px; color: var(--ti); font-size: 13.5px; margin: 18px 0 2px; cursor: pointer; min-height: 32px; }
+      .row { display: flex; gap: 8px; align-items: center; margin-top: 18px; flex-wrap: wrap; }
       .row .push { margin-left: auto; }
+      button.action, button.ghost { min-height: 40px; border-radius: var(--r-sm); font-size: 13px; cursor: pointer; }
       button.action {
         background: var(--em-ui); color: var(--em-ink); border: 1px solid #5cf0a7;
-        border-radius: var(--r-sm); padding: 9px 15px; font-weight: 640; font-size: 13px; cursor: pointer;
+        padding: 9px 16px; font-weight: 640;
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 2px 6px -2px rgba(0, 0, 0, 0.7);
         transition: background 140ms var(--ease), transform 140ms var(--ease);
       }
@@ -295,7 +319,7 @@
       button.action:active { transform: translateY(1px); }
       button.ghost {
         background: var(--raised); color: var(--ti); border: 1px solid var(--hair);
-        border-radius: var(--r-sm); padding: 9px 13px; font-size: 13px; font-weight: 500; cursor: pointer;
+        padding: 9px 14px; font-weight: 500;
         transition: border-color 140ms var(--ease), color 140ms var(--ease);
       }
       button.ghost:hover { border-color: var(--hair-strong); color: var(--ti-hi); }
@@ -303,39 +327,47 @@
       button.danger { color: var(--err); background: transparent; }
       button.danger:hover { border-color: rgba(255, 143, 133, 0.45); color: var(--err); }
       .hint { color: var(--ti-dim); font-size: 12.5px; }
-      .note { color: var(--ti-dim); font-size: 13px; line-height: 1.6; margin: 0; max-width: 64ch; }
+      .note { color: var(--ti-dim); font-size: 13.5px; line-height: 1.65; margin: 0; max-width: 62ch; text-wrap: pretty; }
       #status-line {
-        font: 12px/1.5 var(--mono); color: var(--ti-dim); min-height: 18px;
-        margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--hair);
+        display: flex; align-items: center; gap: 9px;
+        font: 12px/1.5 var(--mono); color: var(--ti-dim); min-height: 34px;
+        margin-top: auto; padding-top: 14px; border-top: 1px solid var(--hair);
       }
-      .pane + #status-line, .pane ~ #status-line { margin-top: auto; }
-      section.pane.on { margin-bottom: 18px; }
+      #status-line::before { content: ""; width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--hud-1); }
+      #status-line:empty::before { background: var(--hair-strong); }
       #status-line.err { color: var(--err); }
+      #status-line.err::before { background: var(--err); }
 
-      footer { margin-top: auto; padding: 14px 24px 18px; color: var(--ti-faint); font-size: 12px; border-top: 1px solid var(--hair); }
+      footer { margin-top: auto; padding: 16px var(--gutter) 20px; color: var(--ti-faint); font-size: 12px; border-top: 1px solid var(--hair); }
       footer p { margin: 0 auto; max-width: 1312px; }
 
-      @media (max-width: 1100px) {
+      @media (max-width: 1259px) {
         main { grid-template-columns: minmax(0, 1fr); max-width: 720px; }
-        header.top { padding-inline: max(24px, calc((100% - 672px) / 2)); }
+        header.top { padding-inline: max(var(--gutter), calc((100% - 672px) / 2)); }
+        section.pane.on > textarea { flex: none; }
       }
       @media (max-width: 700px) {
-        header.top { padding: 12px 16px; }
-        main { padding: 14px 16px 22px; gap: 14px; }
-        .card { padding: 14px; border-radius: 12px; }
+        :root { --gutter: 14px; }
+        header.top { padding-block: 12px; }
+        h1 { font-size: 18px; }
+        main { padding-block: 14px 22px; gap: 14px; }
+        #g2-wrap { gap: 14px; }
+        .card { padding: 14px; border-radius: 14px; }
         .panel-head { margin-bottom: 12px; }
-        .bezel { padding: 8px; border-radius: 16px; }
-        .glass { border-radius: 9px; }
-        .lens-meta { margin-top: 12px; }
+        .bezel { padding: 6px; border-radius: 16px; }
+        .glass { padding: 5px; border-radius: 11px; }
+        .readout { margin-top: 14px; padding-top: 14px; }
+        #telemetry { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 12px; }
+        #telemetry > div:nth-child(4) { padding-left: 0; border-left: 0; }
         .pad { border-radius: 14px; }
-        .pad button { min-height: 60px; padding: 8px 2px 7px; font-size: 11px; gap: 5px; border-radius: 10px; }
+        .pad button { min-height: 64px; padding: 8px 2px 7px; font-size: 11.5px; gap: 6px; border-radius: 10px; }
         .menurow { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-        .menurow button { min-height: 38px; font-size: 12px; }
-        .ctl-block + .ctl-block { margin-top: 16px; }
-        .keys { margin-top: 14px; padding-top: 12px; gap: 6px 12px; }
+        .menurow button { min-height: 44px; }
+        .ctl-block + .ctl-block { margin-top: 18px; }
+        .keys { margin-top: 16px; padding-top: 14px; gap: 8px 14px; }
         nav.tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-        nav.tabs button { padding: 8px 4px; }
-        footer { padding: 12px 16px 16px; }
+        nav.tabs button { padding: 8px 4px; min-height: 40px; }
+        footer { padding-block: 12px 16px; }
       }
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -354,10 +386,7 @@
           </svg>
           <h1>GlanceLens</h1>
         </div>
-        <div class="status">
-          <span id="badge-transport" class="badge">transport: ...</span>
-          <span id="badge-mode" class="badge">mode: home</span>
-        </div>
+        <span id="badge-transport" class="badge">Transport <span class="badge-v">...</span></span>
       </header>
       <main>
         <div id="g2-wrap">
@@ -373,12 +402,14 @@
                 </div>
               </div>
             </div>
-            <div class="lens-meta">
-              <span id="hud-budget-label">HUD text</span>
-              <div class="meter" id="hud-budget" role="meter" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0" aria-labelledby="hud-budget-label"><i></i></div>
-              <span id="hud-budget-val">0 / 1000</span>
+            <div class="readout">
+              <div class="lens-meta">
+                <span id="hud-budget-label">HUD text</span>
+                <div class="meter" id="hud-budget" role="meter" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0" aria-labelledby="hud-budget-label"><i></i></div>
+                <span id="hud-budget-val">0 <span>/ 1000</span></span>
+              </div>
+              <dl id="telemetry" aria-label="Bridge telemetry"></dl>
             </div>
-            <div id="telemetry"></div>
           </section>
 
           <section class="card controls" aria-labelledby="ctl-title">
@@ -420,7 +451,7 @@
             </div>
             <p class="keys" aria-label="Keyboard shortcuts">
               <span><kbd>Enter</kbd> tap</span>
-              <span><kbd>&uarr;</kbd><kbd>&darr;</kbd> swipe</span>
+              <span><kbd aria-label="Up arrow">&uarr;</kbd><kbd aria-label="Down arrow">&darr;</kbd> swipe</span>
               <span><kbd>D</kbd> double</span>
               <span><kbd>H</kbd> hold</span>
               <span><kbd>1</kbd> to <kbd>5</kbd> menu</span>
@@ -442,8 +473,8 @@
           <section class="pane on" id="pane-cue" role="tabpanel" aria-labelledby="tab-cue">
             <label class="f" for="cue-src">Speaker script, one cue card per line</label>
             <textarea id="cue-src" spellcheck="false"></textarea>
-            <label class="f" for="cue-wpm">Target pace (words per minute)</label>
-            <input type="number" id="cue-wpm" min="40" max="400" step="5" />
+            <label class="f" for="cue-wpm">Target pace in words per minute</label>
+            <input type="number" id="cue-wpm" min="40" max="400" step="5" inputmode="numeric" />
             <div class="row">
               <button class="action" id="cue-apply">Apply deck</button>
               <button class="ghost" id="cue-sample">Load sample</button>
@@ -451,8 +482,8 @@
           </section>
 
           <section class="pane" id="pane-focus" role="tabpanel" aria-labelledby="tab-focus">
-            <label class="f" for="focus-min">Sprint length (minutes)</label>
-            <input type="number" id="focus-min" min="1" max="600" step="1" />
+            <label class="f" for="focus-min">Sprint length in minutes</label>
+            <input type="number" id="focus-min" min="1" max="600" step="1" inputmode="numeric" />
             <label class="f" for="focus-src">Tasks, one per line</label>
             <textarea id="focus-src" spellcheck="false"></textarea>
             <div class="row">
@@ -493,18 +524,18 @@
 
           <section class="pane" id="pane-ai" role="tabpanel" aria-labelledby="tab-ai">
             <p class="note">
-              Briefing works fully offline by default. Optionally point it at any
-              OpenAI-compatible endpoint. The key stays in this WebView's local
-              storage only; it is never exported and never bundled into the
-              .ehpk. Add your endpoint to app.json's network whitelist before
-              packing.
+              Briefing works fully offline by default. You can point it at any
+              OpenAI-compatible endpoint instead. The key stays in this WebView's
+              local storage. It is never exported and never bundled into the
+              .ehpk. Add your endpoint to the network whitelist in app.json
+              before packing.
             </p>
             <label class="check"><input type="checkbox" id="ai-enabled" /> Enable AI endpoint for Briefing</label>
-            <label class="f" for="ai-base">Base URL (for example https://openrouter.ai/api/v1)</label>
+            <label class="f" for="ai-base">Base URL</label>
             <input type="url" id="ai-base" class="mono" placeholder="https://openrouter.ai/api/v1" />
             <label class="f" for="ai-model">Model</label>
-            <input type="text" id="ai-model" class="mono" />
-            <label class="f" for="ai-key">API key (stored locally only)</label>
+            <input type="text" id="ai-model" class="mono" placeholder="gpt-4o-mini" />
+            <label class="f" for="ai-key">API key</label>
             <input type="password" id="ai-key" class="mono" autocomplete="off" />
             <div class="row">
               <button class="action" id="ai-save">Save settings</button>

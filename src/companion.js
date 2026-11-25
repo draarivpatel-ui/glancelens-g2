@@ -39,10 +39,10 @@ function setStatus(msg, isErr) {
 }
 
 function updateBadges(engine, transport) {
-  $('#badge-transport').textContent = 'transport: ' + transport.kind;
-  $('#badge-transport').className = 'badge' + (transport.kind === 'evenhub' ? ' live' : '');
+  const badge = $('#badge-transport');
+  badge.querySelector('.badge-v').textContent = transport.kind;
+  badge.className = 'badge' + (transport.kind === 'evenhub' ? ' live' : '');
   const mode = engine.getState().mode;
-  $('#badge-mode').textContent = 'mode: ' + mode;
   $('#lens-mode').textContent = MODE_NAMES[mode] || mode;
   const MENU_MODE = { 1: 'cuecard', 2: 'focus', 3: 'flash', 4: 'brief', 5: 'home' };
   $$('.menurow button').forEach((b) => {
@@ -63,25 +63,53 @@ function fitLens() {
   vp.style.setProperty('--s', s.toFixed(4));
 }
 
+// Bridge telemetry readout. Cells are built once with textContent and
+// then only their values change, so no markup is ever parsed per render.
+const TELEMETRY = [
+  { key: 'calls', label: 'Calls' },
+  { key: 'errors', label: 'Errors' },
+  { key: 'lastMs', label: 'Last call', unit: 'ms' },
+  { key: 'avgMs', label: 'Average', unit: 'ms' },
+  { key: 'cards', label: 'Cue cards' },
+  { key: 'due', label: 'Due' },
+];
+const telemetryCells = new Map();
+
+function ensureTelemetry() {
+  if (telemetryCells.size) return;
+  const dl = $('#telemetry');
+  for (const t of TELEMETRY) {
+    const cell = document.createElement('div');
+    const dt = document.createElement('dt');
+    dt.textContent = t.label;
+    const dd = document.createElement('dd');
+    const value = document.createElement('span');
+    dd.appendChild(value);
+    if (t.unit) {
+      const unit = document.createElement('small');
+      unit.textContent = t.unit;
+      dd.appendChild(unit);
+    }
+    cell.append(dt, dd);
+    dl.appendChild(cell);
+    telemetryCells.set(t.key, value);
+  }
+}
+
 function updateTelemetry(engine, transport, spec) {
   const s = transport.stats();
   const state = engine.getState();
   const body = spec && spec.textObjects && spec.textObjects[1] ? spec.textObjects[1].content : '';
-  $('#telemetry').innerHTML = [
-    '<span>calls <b>' + s.calls + '</b></span>',
-    '<span>errors <b>' + s.errors + '</b></span>',
-    '<span>last <b>' + s.lastMs + 'ms</b></span>',
-    '<span>avg <b>' + s.avgMs + 'ms</b></span>',
-    '<span>cards <b>' + state.cue.deck.cards.length + '</b></span>',
-    '<span>due <b>' + state.flash.cards.filter((c) => isDue(c, Date.now())).length + '</b></span>',
-  ].join('');
+  const due = state.flash.cards.filter((c) => isDue(c, Date.now())).length;
+  const values = { calls: s.calls, errors: s.errors, lastMs: s.lastMs, avgMs: s.avgMs, cards: state.cue.deck.cards.length, due };
+  ensureTelemetry();
+  for (const [key, el] of telemetryCells) el.textContent = String(values[key]);
   const used = body ? body.length : 0;
   const meter = $('#hud-budget');
   meter.setAttribute('aria-valuenow', String(used));
   meter.classList.toggle('high', used > 900);
   meter.firstElementChild.style.width = Math.min(100, used / 10) + '%';
-  $('#hud-budget-val').textContent = used + ' / 1000';
-  const due = state.flash.cards.filter((c) => isDue(c, Date.now())).length;
+  $('#hud-budget-val').firstChild.nodeValue = used + ' ';
   $('#flash-due').textContent = due + ' of ' + state.flash.cards.length + ' cards due';
 }
 
@@ -113,7 +141,7 @@ async function main() {
       updateTelemetry(engine, transport, spec);
     },
     onStatus: (msg) => {
-      if (msg && msg.level === 'error') setStatus('page spec rejected: ' + msg.errors.join('; '), true);
+      if (msg && msg.level === 'error') setStatus('Page spec rejected. ' + msg.errors.join('; '), true);
     },
     onPersist: (s, meta = {}) => {
       clearTimeout(saveTimer);
@@ -191,7 +219,7 @@ async function main() {
   $('#ai-base').value = engine.getState().ai.baseUrl;
   $('#ai-model').value = engine.getState().ai.model;
   $('#ai-key').value = localStorage.getItem(KEY_KEY) || '';
-  $('#ai-state').textContent = engine.getState().ai.enabled ? 'enabled' : 'offline mode';
+  $('#ai-state').textContent = engine.getState().ai.enabled ? 'Endpoint enabled' : 'Offline mode';
 
   $('#cue-sample').addEventListener('click', () => {
     $('#cue-src').value = sampleCueDeckRaw().cards.map((c) => c.text).join('\n');
@@ -199,11 +227,11 @@ async function main() {
   $('#cue-apply').addEventListener('click', async () => {
     const cards = $('#cue-src').value.split('\n').map((t) => ({ text: t }));
     const v = validateCueDeck({ title: 'custom', cards });
-    if (!v.ok) return setStatus('cue deck: ' + v.errors.join('; '), true);
+    if (!v.ok) return setStatus('Cue deck not applied. ' + v.errors.join('; '), true);
     const wpm = Math.min(400, Math.max(40, Number($('#cue-wpm').value) || 150));
     await engine.loadCueDeck(v.deck);
     await engine.setCueWpm(wpm);
-    setStatus('cue deck loaded: ' + v.deck.cards.length + ' display cards at ' + wpm + ' wpm');
+    setStatus('Cue deck loaded with ' + v.deck.cards.length + ' display cards at ' + wpm + ' wpm');
   });
 
   $('#focus-sample').addEventListener('click', () => {
@@ -213,9 +241,9 @@ async function main() {
   $('#focus-apply').addEventListener('click', async () => {
     const tasks = $('#focus-src').value.split('\n').map((t) => t.trim()).filter((t) => t.length > 0).map((title) => ({ title }));
     const v = validateAgenda({ sprintMinutes: Number($('#focus-min').value) || 25, tasks });
-    if (!v.ok) return setStatus('agenda: ' + v.errors.join('; '), true);
+    if (!v.ok) return setStatus('Agenda not applied. ' + v.errors.join('; '), true);
     await engine.loadAgenda(v.agenda);
-    setStatus('agenda loaded: ' + v.agenda.tasks.length + ' tasks, ' + Math.round(v.agenda.sprint.durationMs / 60000) + ' min sprint');
+    setStatus('Agenda loaded with ' + v.agenda.tasks.length + ' tasks in a ' + Math.round(v.agenda.sprint.durationMs / 60000) + ' min sprint');
   });
 
   $('#flash-sample').addEventListener('click', () => {
@@ -223,11 +251,11 @@ async function main() {
   });
   $('#flash-apply').addEventListener('click', async () => {
     const p = parseJson($('#flash-src').value);
-    if (!p.ok) return setStatus('flash deck: ' + p.errors.join('; '), true);
+    if (!p.ok) return setStatus('Flash deck not applied. ' + p.errors.join('; '), true);
     const v = validateFlashDeck(p.value, Date.now());
-    if (!v.ok) return setStatus('flash deck: ' + v.errors.join('; '), true);
+    if (!v.ok) return setStatus('Flash deck not applied. ' + v.errors.join('; '), true);
     await engine.loadFlashCards(v.deck.cards);
-    setStatus('flash deck loaded: ' + v.deck.cards.length + ' cards');
+    setStatus('Flash deck loaded with ' + v.deck.cards.length + ' cards');
   });
 
   $('#brief-sample').addEventListener('click', () => {
@@ -235,11 +263,11 @@ async function main() {
   });
   $('#brief-run').addEventListener('click', async () => {
     const text = $('#brief-src').value;
-    if (text.trim().length === 0) return setStatus('briefing: paste some notes first', true);
+    if (text.trim().length === 0) return setStatus('Paste some notes to distill first', true);
     const bullets = await distill(text);
     const cards = paginateBullets(bullets, 4);
     await engine.loadBrief(cards);
-    setStatus('briefing distilled: ' + bullets.length + ' bullets on ' + cards.length + ' cards');
+    setStatus('Briefing distilled into ' + bullets.length + ' bullets on ' + cards.length + ' cards');
   });
 
   async function distill(text) {
@@ -265,10 +293,10 @@ async function main() {
       const raw = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
       const lines = raw.split('\n').map((l) => l.replace(/^[-*\d.\s]+/, '').trim()).filter((l) => l.length > 0);
       if (lines.length === 0) throw new Error('empty response');
-      setStatus('ai endpoint returned ' + lines.length + ' bullets');
+      setStatus('AI endpoint returned ' + lines.length + ' bullets');
       return lines.slice(0, 6).map((l) => clampToChars(l, HUD_COLS));
     } catch (e) {
-      setStatus('ai endpoint failed (' + e.message + '); used offline summarizer');
+      setStatus('AI endpoint failed (' + e.message + '), so the offline summarizer ran');
       return summarize(text, { maxBullets: 6, maxChars: HUD_COLS });
     }
   }
@@ -286,22 +314,22 @@ async function main() {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    setStatus('state exported as glancelens-state.json');
+    setStatus('State exported as glancelens-state.json');
   });
   $('#data-import').addEventListener('click', async () => {
     try {
       const s = hydrateState($('#data-src').value ? JSON.parse($('#data-src').value) : null, Date.now());
       await engine.importState(s);
-      setStatus('state imported');
+      setStatus('State imported');
     } catch (e) {
-      setStatus('import failed: ' + e.message, true);
+      setStatus('Import failed. ' + e.message, true);
     }
   });
   $('#data-reset').addEventListener('click', async () => {
     localStorage.removeItem(STATE_KEY);
     const fresh = hydrateState(null, Date.now());
     await engine.importState(fresh);
-    setStatus('state reset to samples');
+    setStatus('State reset to the samples');
   });
 
   // --- ai tab ---------------------------------------------------------------
@@ -314,8 +342,8 @@ async function main() {
     if ($('#ai-key').value) localStorage.setItem(KEY_KEY, $('#ai-key').value);
     else localStorage.removeItem(KEY_KEY);
     await engine.setAiSettings(ai);
-    $('#ai-state').textContent = ai.enabled ? 'enabled' : 'offline mode';
-    setStatus('ai settings saved' + (ai.enabled ? ' (endpoint enabled)' : ' (offline mode)'));
+    $('#ai-state').textContent = ai.enabled ? 'Endpoint enabled' : 'Offline mode';
+    setStatus('AI settings saved' + (ai.enabled ? ' with the endpoint enabled' : ' in offline mode'));
   });
 
   // clock cadence for pacer + sprint countdown
@@ -335,13 +363,13 @@ async function main() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushState(); });
 
   window.__glance = { engine, transport, state: () => engine.getState() };
-  setStatus('ready - ' + transport.kind + ' transport');
+  setStatus('Ready on the ' + transport.kind + ' transport');
 }
 
 main().catch((e) => {
   const el = document.querySelector('#status-line');
   if (el) {
-    el.textContent = 'boot failed: ' + e.message;
+    el.textContent = 'Boot failed. ' + e.message;
     el.className = 'err';
   }
 });

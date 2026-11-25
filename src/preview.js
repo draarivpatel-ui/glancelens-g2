@@ -6,19 +6,44 @@
 // brightness levels, not a smooth opacity ramp, so the preview does too.
 export const HUD_LEVELS = ['#0b3d24', '#28aa66', '#45d085', '#19e383', '#00ff88'];
 
+// Preview type metrics in G2 pixels. js/budget.js wraps text against a
+// 560 px line using roughly 11 to 14 px per glyph, which matches a 20 px
+// proportional face. Painting at that size means a line that fills the
+// wrap budget also fills the preview, instead of stopping two thirds in.
+export const HUD_FONT_PX = 20;
+export const HUD_LINE_PX = 32;
+export const HUD_LIST_ROW_PX = 40;
+
 // Border color 0..15 mapped between the dimmest and brightest emerald.
-function borderRgb(level) {
-  const t = Math.max(0, Math.min(15, level)) / 15;
+export function borderRgb(level) {
+  const t = Math.max(0, Math.min(15, Number(level) || 0)) / 15;
   const lo = [11, 61, 36];
   const hi = [0, 255, 136];
   const c = lo.map((v, i) => Math.round(v + (hi[i] - v) * t));
   return 'rgb(' + c.join(', ') + ')';
 }
 
+// Usable text height inside a container after padding and border.
+export function innerHeight(c) {
+  const pad = Number(c.paddingLength) || 0;
+  const border = Number(c.borderWidth) || 0;
+  return Math.max(0, (Number(c.height) || 0) - 2 * pad - 2 * border);
+}
+
+// Line height for a text container. A container too short for two rows
+// is a single-row strip (the HUD header), so its one line is centred in
+// the space it has rather than spilling under the body.
+export function lineHeightFor(c, lineHeight = HUD_LINE_PX) {
+  const inner = innerHeight(c);
+  if (inner > 0 && inner < 2 * lineHeight) return Math.min(lineHeight, inner);
+  return lineHeight;
+}
+
 export function paintPreview(root, spec, opts = {}) {
   if (!root) return;
   root.innerHTML = '';
-  const fontSize = opts.fontSize || 15;
+  const fontSize = opts.fontSize || HUD_FONT_PX;
+  const lineHeight = opts.lineHeight || HUD_LINE_PX;
 
   function box(c, kind) {
     const d = document.createElement('div');
@@ -27,6 +52,7 @@ export function paintPreview(root, spec, opts = {}) {
     d.style.top = c.yPosition + 'px';
     d.style.width = c.width + 'px';
     d.style.height = c.height + 'px';
+    if (c.containerName) d.dataset.name = c.containerName;
     if (c.zOrderIndex !== undefined) d.style.zIndex = String(c.zOrderIndex);
     if (c.borderWidth) {
       const level = c.borderColor === undefined ? 8 : c.borderColor;
@@ -52,6 +78,7 @@ export function paintPreview(root, spec, opts = {}) {
     pre.style.color = HUD_LEVELS[bright];
     pre.dataset.level = String(bright);
     pre.style.fontSize = fontSize + 'px';
+    pre.style.lineHeight = lineHeightFor(c, lineHeight) + 'px';
     d.appendChild(pre);
     root.appendChild(d);
   });
@@ -64,6 +91,8 @@ export function paintPreview(root, spec, opts = {}) {
     items.forEach((name, i) => {
       const row = document.createElement('div');
       row.className = 'g2li' + (i === 0 ? ' sel' : '');
+      row.style.fontSize = fontSize + 'px';
+      row.style.lineHeight = HUD_LIST_ROW_PX + 'px';
       row.textContent = name;
       wrap.appendChild(row);
     });
