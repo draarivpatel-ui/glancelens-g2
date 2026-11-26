@@ -6,6 +6,7 @@ import { wrapTextG2, HUD_COLS, clampToChars } from './budget.js';
 import { newCard } from './sm2.js';
 import { createAgenda } from './agenda.js';
 import { summarize } from './digest.js';
+import { scheduleCards } from './pacer.js';
 
 export const STATE_KEY = 'glancelens-state-v1';
 export const KEY_KEY = 'glancelens-key-v1';
@@ -201,24 +202,29 @@ export function hydrateState(saved, now = 0) {
     ? s.brief.cards.map((c) => (Array.isArray(c) ? c.map((b) => clampToChars(b, HUD_COLS)) : []))
     : briefCardsFromText(sampleBriefText(), summarize, { maxBullets: 6 });
   const briefDone = s.brief && Array.isArray(s.brief.done) ? s.brief.done.map(Boolean) : briefCards.map(() => false);
+  const cueDeckFinal = cueDeck.ok ? cueDeck.deck : normalizeCueDeck(sampleCueDeckRaw());
+  const cueWpm = Math.min(400, Math.max(40, Number(s.cue && s.cue.wpm) || 150));
+  const cueTotalMs = cueDeckFinal.cards.length > 0
+    ? scheduleCards(cueDeckFinal.cards, cueWpm).slice(-1)[0].endMs
+    : 0;
   return {
     mode: MODES_OR_HOME.has(s.mode) ? s.mode : 'home',
     cue: {
-      deck: cueDeck.ok ? cueDeck.deck : normalizeCueDeck(sampleCueDeckRaw()),
-      index: Math.max(0, Number(s.cue && s.cue.index) || 0),
+      deck: cueDeckFinal,
+      index: finiteIndex(s.cue && s.cue.index),
       running: false,
-      elapsedMs: Math.max(0, Number(s.cue && s.cue.elapsedMs) || 0),
-      wpm: Math.min(400, Math.max(40, Number(s.cue && s.cue.wpm) || 150)),
+      elapsedMs: finiteElapsed(s.cue && s.cue.elapsedMs, cueTotalMs),
+      wpm: cueWpm,
     },
     focus: agenda,
     flash: {
       cards: flashDeck.ok ? flashDeck.deck.cards : normalizeFlashDeck({ cards: sampleFlashCardsRaw() }, now).cards,
-      index: Math.max(0, Number(s.flash && s.flash.index) || 0),
+      index: finiteIndex(s.flash && s.flash.index),
       flipped: false,
     },
     brief: {
       cards: briefCards.length > 0 ? briefCards : [[]],
-      index: Math.max(0, Number(s.brief && s.brief.index) || 0),
+      index: finiteIndex(s.brief && s.brief.index),
       done: briefDone,
     },
     ai: {
@@ -229,6 +235,20 @@ export function hydrateState(saved, now = 0) {
 }
 
 const MODES_OR_HOME = new Set(['home', 'cuecard', 'focus', 'flash', 'brief']);
+
+// Imported or persisted state is untrusted: JSON turns 1e400 into Infinity,
+// and a hand-edited file can carry any number at all. Keep every restored
+// index and clock finite so the HUD never renders NaN or Infinity.
+function finiteIndex(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+function finiteElapsed(value, totalMs) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return totalMs > 0 ? Math.min(n, totalMs) : 0;
+}
 
 // --- sample content ---------------------------------------------------------
 // Demo content ships so the app is fully usable offline on first run.

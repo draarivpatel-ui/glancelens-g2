@@ -29,6 +29,10 @@ export function utf8Len(value) {
 // Greedy word wrap. Hard-breaks single words longer than the width.
 // Explicit newlines in the input always produce line breaks.
 export function wrapText(text, width = HUD_COLS) {
+  // A non-positive or non-finite width would make the hard-break loop below
+  // slice zero characters forever. Clamp to a real column budget first.
+  const cols = Number(width);
+  width = Number.isFinite(cols) ? Math.max(1, Math.floor(cols)) : HUD_COLS;
   const out = [];
   const paragraphs = String(text).split('\n');
   for (const para of paragraphs) {

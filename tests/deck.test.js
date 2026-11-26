@@ -160,6 +160,28 @@ test('hydrate clamps an out-of-range wpm and cursor', () => {
   assert.equal(s2.focus.cursor, 0);
 });
 
+test('imported state cannot smuggle a non-finite index or clock into the HUD', () => {
+  // JSON turns 1e400 into Infinity, and a hand-edited state.json can carry
+  // any magnitude. Every restored number must come back finite.
+  const s = deserializeState(
+    '{"mode":"cuecard","cue":{"index":1e400,"elapsedMs":1e400,"wpm":150},'
+      + '"flash":{"index":1e400},"brief":{"index":-1e400}}',
+    NOW
+  );
+  assert.equal(Number.isFinite(s.cue.index), true);
+  assert.equal(Number.isFinite(s.cue.elapsedMs), true);
+  assert.equal(Number.isFinite(s.flash.index), true);
+  assert.equal(Number.isFinite(s.brief.index), true);
+  assert.equal(s.cue.elapsedMs, 0);
+  assert.equal(s.cue.index, 0);
+
+  // A huge but finite value is capped at the deck's real running time.
+  const big = hydrateState({ cue: { index: 99, elapsedMs: 1e308, wpm: 150 } }, NOW);
+  assert.equal(Number.isFinite(big.cue.elapsedMs), true);
+  assert.ok(big.cue.elapsedMs > 0 && big.cue.elapsedMs < 1e6);
+  assert.equal(big.cue.index, 99);
+});
+
 test('samples are valid and sized for the HUD', () => {
   const cd = validateCueDeck(sampleCueDeckRaw());
   assert.equal(cd.ok, true);

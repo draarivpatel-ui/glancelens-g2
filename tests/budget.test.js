@@ -38,6 +38,15 @@ test('wrapText handles empty input', () => {
   assert.deepEqual(wrapText('', 45), ['']);
 });
 
+test('wrapText terminates for a zero, negative or non-finite width', () => {
+  // Before the clamp these widths sliced zero characters and looped forever.
+  assert.deepEqual(wrapText('abcdef', 0), wrapText('abcdef', 1));
+  assert.deepEqual(wrapText('abcdef', -12), wrapText('abcdef', 1));
+  assert.deepEqual(wrapText('abcdef', NaN), wrapText('abcdef', HUD_COLS));
+  assert.deepEqual(wrapText('abcdef', Infinity), wrapText('abcdef', HUD_COLS));
+  assert.deepEqual(wrapText('abcdef', 1), ['a', 'b', 'c', 'd', 'e', 'f']);
+});
+
 test('clampToChars keeps short strings intact', () => {
   assert.equal(clampToChars('short', 45), 'short');
   assert.equal(clampToChars('x'.repeat(45), 45).length, 45);

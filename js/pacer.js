@@ -74,9 +74,11 @@ export function pacerBar(progress, width = 12) {
   return '━'.repeat(filled) + '─'.repeat(Math.max(0, width - filled));
 }
 
-// ms -> 'MM:SS'
+// ms -> 'MM:SS'. A non-finite input (NaN or Infinity from a hostile or
+// imported state) renders as 00:00 instead of leaking "NaN:NaN".
 export function formatClock(ms) {
-  const total = Math.max(0, Math.round(ms / 1000));
+  const n = Number(ms);
+  const total = Math.max(0, Math.round((Number.isFinite(n) ? n : 0) / 1000));
   const mm = Math.floor(total / 60);
   const ss = total % 60;
   return String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0');

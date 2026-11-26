@@ -106,6 +106,13 @@ test('formatClock renders MM:SS', () => {
   assert.equal(formatClock(-500), '00:00');
 });
 
+test('formatClock renders non-finite input as 00:00 instead of NaN', () => {
+  assert.equal(formatClock(NaN), '00:00');
+  assert.equal(formatClock(Infinity), '00:00');
+  assert.equal(formatClock(-Infinity), '00:00');
+  assert.equal(formatClock(undefined), '00:00');
+});
+
 test('pacerBar uses documented G2 block glyphs and stays at requested width', () => {
   const bar = pacerBar(0.5, 12);
   assert.equal([...bar].length, 12);

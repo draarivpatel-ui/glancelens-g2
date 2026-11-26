@@ -11,7 +11,7 @@ import {
   tickState,
 } from '../js/hud.js';
 import { validatePageSpec, HUD_COLS } from '../js/budget.js';
-import { hydrateState } from '../js/deck.js';
+import { hydrateState, deserializeState } from '../js/deck.js';
 import { normalizeCueDeck } from '../js/deck.js';
 import { createAgenda } from '../js/agenda.js';
 import { newCard } from '../js/sm2.js';
@@ -300,6 +300,14 @@ test('exit gestures request immediate persistence before shutdown or noop', () =
   const dbl = applyGesture(s, { gesture: 'double' });
   assert.deepEqual(dbl.effects.map((e) => e.type), ['persist', 'shutdown']);
   assert.equal(dbl.effects[0].immediate, true);
+});
+
+test('a hostile imported cue clock never renders NaN or Infinity on the HUD', () => {
+  const s = deserializeState('{"mode":"cuecard","cue":{"index":0,"elapsedMs":1e400,"wpm":150}}', NOW);
+  const body = bodyText(s, NOW);
+  assert.equal(/NaN|Infinity/.test(body), false, 'body leaked a non-finite number: ' + body);
+  assert.match(body, /CARD 1\/\d+/);
+  assert.match(body, /00:00/);
 });
 
 test('dense uppercase cue input is width-wrapped before reaching the HUD', () => {
