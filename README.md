@@ -45,12 +45,15 @@ vendor/even_hub_sdk byte-identical copy of @evenrealities/even_hub_sdk@0.0.16
                     dist (verified by scripts/vendor-check.mjs)
 scripts/            serve.mjs (static dev server), cdp-audit.mjs (headless
                     Chrome verification), stage.mjs, vendor-check.mjs
-tests/              node --test suite, 166 tests
+tests/              node --test suite, 176 tests
 ```
 
-Data stays on device: companion state persists in localStorage
+Data stays on device: companion state persists through the Even Hub bridge
+when available and a guarded browser-or-memory fallback otherwise
 (`glancelens-state-v1`, `glancelens-key-v1`). The BYOK OpenAI-compatible hook in
-the AI pane is off by default, is never required, and ships no keys.
+the AI pane is off by default, is never required, and ships no keys. Endpoints
+must use HTTPS, except loopback HTTP for local development, and credentials,
+queries and fragments are rejected before a key is ever sent.
 
 ## SDK integration notes (verified against npm and the live docs)
 
@@ -96,7 +99,7 @@ progress, card position and done flags.
 ```bash
 npm install                 # public deps: SDK, simulator, CLI
 npm run dev                 # static server on http://localhost:5173
-npm test                    # 166 tests, node --test
+npm test                    # 176 tests, node --test
 npm run audit               # headless Chrome CDP audit (56 checks)
 npx evenhub-simulator http://localhost:5173   # official simulator
 npm run vendor:check        # prove vendored SDK == npm dist bytes

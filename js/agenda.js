@@ -3,7 +3,8 @@
 // an explicit `now` so the whole flow is deterministic and testable.
 
 export function createAgenda(opts = {}) {
-  const sprintMinutes = opts.sprintMinutes === undefined ? 25 : opts.sprintMinutes;
+  const requested = Number(opts.sprintMinutes === undefined ? 25 : opts.sprintMinutes);
+  const sprintMinutes = Number.isFinite(requested) ? requested : 25;
   const raw = Array.isArray(opts.tasks) ? opts.tasks : [];
   return {
     sprint: {

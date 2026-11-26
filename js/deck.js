@@ -57,13 +57,18 @@ export function normalizeFlashDeck(input, now = 0) {
     const back = String(raw.back || '').trim();
     if (front.length === 0 || back.length === 0) continue;
     if (raw.sm2 && typeof raw.sm2 === 'object') {
+      const num = (value, fallback = 0) => {
+        const n = Number(value);
+        return Number.isFinite(n) ? n : fallback;
+      };
+      const ease = num(raw.sm2.ease, 2.5);
       cards.push({
         ...newCard({ id: id++, front, back, now }),
-        reps: Number(raw.sm2.reps) || 0,
-        lapses: Number(raw.sm2.lapses) || 0,
-        ease: Number(raw.sm2.ease) > 0 ? Number(raw.sm2.ease) : 2.5,
-        intervalDays: Number(raw.sm2.intervalDays) || 0,
-        dueAt: Number(raw.sm2.dueAt) || 0,
+        reps: Math.max(0, Math.floor(num(raw.sm2.reps))),
+        lapses: Math.max(0, Math.floor(num(raw.sm2.lapses))),
+        ease: ease > 0 ? ease : 2.5,
+        intervalDays: Math.max(0, num(raw.sm2.intervalDays)),
+        dueAt: Math.max(0, num(raw.sm2.dueAt)),
         state: 'review',
       });
     } else {
@@ -90,7 +95,7 @@ export function validateAgenda(value) {
   const errors = [];
   if (!value || typeof value !== 'object') errors.push('agenda must be an object');
   else {
-    if (value.sprintMinutes !== undefined && (typeof value.sprintMinutes !== 'number' || value.sprintMinutes <= 0 || value.sprintMinutes > 600)) {
+    if (value.sprintMinutes !== undefined && (!Number.isFinite(value.sprintMinutes) || value.sprintMinutes <= 0 || value.sprintMinutes > 600)) {
       errors.push('sprintMinutes must be a number between 1 and 600');
     }
     if (!Array.isArray(value.tasks)) errors.push('agenda.tasks must be an array');

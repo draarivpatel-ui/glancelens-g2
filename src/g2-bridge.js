@@ -10,6 +10,7 @@ export function createG2Transport(options = {}) {
 
   let bridge = null;
   let kind = 'idle';
+  let initPromise = null;
   let unsubSdk = null;
   const listeners = new Set();
   const calls = [];
@@ -59,7 +60,7 @@ export function createG2Transport(options = {}) {
     }
   }
 
-  async function init() {
+  async function probe() {
     if (sdk && typeof window !== 'undefined' && typeof sdk.waitForEvenAppBridge === 'function') {
       try {
         bridge = await sdk.waitForEvenAppBridge();
@@ -92,6 +93,14 @@ export function createG2Transport(options = {}) {
     }
     log({ type: 'transport', kind });
     return kind;
+  }
+
+  function init() {
+    // Startup storage restoration and the engine both need the transport.
+    // Share one probe so initializing in those two places cannot subscribe
+    // twice or race the evenhub/sim-mock decision.
+    if (!initPromise) initPromise = probe();
+    return initPromise;
   }
 
   async function send(method, realCall, mockResult) {

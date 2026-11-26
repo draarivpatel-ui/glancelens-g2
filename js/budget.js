@@ -197,19 +197,19 @@ export function paginate(lines, rows = HUD_ROWS) {
 }
 
 function checkFrame(c, errors, label) {
-  if (typeof c.xPosition !== 'number' || c.xPosition < 0 || c.xPosition > DISPLAY_WIDTH) {
+  if (!Number.isFinite(c.xPosition) || c.xPosition < 0 || c.xPosition > DISPLAY_WIDTH) {
     errors.push(label + ': xPosition out of range');
   }
-  if (typeof c.yPosition !== 'number' || c.yPosition < 0 || c.yPosition > DISPLAY_HEIGHT) {
+  if (!Number.isFinite(c.yPosition) || c.yPosition < 0 || c.yPosition > DISPLAY_HEIGHT) {
     errors.push(label + ': yPosition out of range');
   }
-  if (typeof c.width !== 'number' || c.width <= 0 || c.xPosition + c.width > DISPLAY_WIDTH) {
+  if (!Number.isFinite(c.width) || c.width <= 0 || !Number.isFinite(c.xPosition + c.width) || c.xPosition + c.width > DISPLAY_WIDTH) {
     errors.push(label + ': width out of range');
   }
-  if (typeof c.height !== 'number' || c.height <= 0 || c.yPosition + c.height > DISPLAY_HEIGHT) {
+  if (!Number.isFinite(c.height) || c.height <= 0 || !Number.isFinite(c.yPosition + c.height) || c.yPosition + c.height > DISPLAY_HEIGHT) {
     errors.push(label + ': height out of range');
   }
-  if (typeof c.containerID !== 'number') {
+  if (!Number.isInteger(c.containerID)) {
     errors.push(label + ': containerID missing');
   }
   if (typeof c.containerName !== 'string' || c.containerName.length === 0) {
@@ -235,10 +235,11 @@ function checkFrame(c, errors, label) {
 // ever reaches the bridge. Returns a list of violation strings; empty
 // means the spec is safe to send.
 export function validatePageSpec(spec) {
+  if (!spec || typeof spec !== 'object') return ['page: spec must be an object'];
   const errors = [];
-  const texts = spec.textObjects || [];
-  const lists = spec.listObjects || [];
-  const images = spec.imageObjects || [];
+  const texts = Array.isArray(spec.textObjects) ? spec.textObjects : [];
+  const lists = Array.isArray(spec.listObjects) ? spec.listObjects : [];
+  const images = Array.isArray(spec.imageObjects) ? spec.imageObjects : [];
   const total = texts.length + lists.length + images.length;
 
   if (typeof spec.containerTotalNum !== 'number' || spec.containerTotalNum < 1 || spec.containerTotalNum > MAX_CONTAINERS_PER_PAGE) {
@@ -281,7 +282,9 @@ export function validatePageSpec(spec) {
 
   texts.forEach((t, i) => {
     const label = 'text[' + i + ']';
-    if (typeof t.content === 'string' && t.content.length > TEXT_CREATE_MAX) {
+    if (typeof t.content !== 'string') {
+      errors.push(label + ': content must be a string');
+    } else if (t.content.length > TEXT_CREATE_MAX) {
       errors.push(label + ': content exceeds ' + TEXT_CREATE_MAX + ' chars');
     }
     if (t.textColor !== undefined && (t.textColor < 0 || t.textColor > MAX_TEXT_BRIGHTNESS)) {

@@ -3,10 +3,10 @@
 
 import http from 'node:http';
 import { createReadStream, statSync } from 'node:fs';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = fileURLToPath(new URL('..', import.meta.url));
+const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -23,13 +23,24 @@ const MIME = {
 
 const portIdx = process.argv.indexOf('--port');
 const port = portIdx >= 0 ? Number(process.argv[portIdx + 1]) : Number(process.env.PORT || 5173);
+if (!Number.isInteger(port) || port < 0 || port > 65535) {
+  console.error('invalid port: expected an integer between 0 and 65535');
+  process.exit(2);
+}
 
 const server = http.createServer((req, res) => {
-  const url = new URL(req.url, 'http://localhost');
-  let pathname = decodeURIComponent(url.pathname);
+  let url;
+  let pathname;
+  try {
+    url = new URL(req.url, 'http://localhost');
+    pathname = decodeURIComponent(url.pathname);
+  } catch {
+    res.writeHead(400).end('bad request');
+    return;
+  }
   if (pathname === '/') pathname = '/index.html';
   const filePath = normalize(join(root, pathname));
-  if (!filePath.startsWith(root)) {
+  if (filePath !== root && !filePath.startsWith(root + sep)) {
     res.writeHead(403).end('forbidden');
     return;
   }

@@ -24,6 +24,7 @@ import { summarize } from '../js/digest.js';
 import { HUD_COLS, clampToChars } from '../js/budget.js';
 import { createHudEngine } from './hud-engine.js';
 import { createG2Transport } from './g2-bridge.js';
+import { normalizeAiBaseUrl } from '../js/ai-endpoint.js';
 import { paintPreview } from './preview.js';
 import { gestureFromKey } from '../js/gestures.js';
 import { isDue } from '../js/sm2.js';
@@ -125,13 +126,13 @@ async function main() {
     }
   }
 
-  const savedRaw = localStorage.getItem(STATE_KEY);
+  const transport = createG2Transport({ sdk, log: () => {} });
+  await transport.init();
+  const savedRaw = await transport.storageGet(STATE_KEY);
   const state = hydrateState(savedRaw ? parseJson(savedRaw).value : null, Date.now());
 
   fitLens();
   window.addEventListener('resize', fitLens);
-
-  const transport = createG2Transport({ sdk, log: () => {} });
   let saveTimer = 0;
   const engine = createHudEngine({
     transport,
@@ -218,7 +219,7 @@ async function main() {
   $('#ai-enabled').checked = engine.getState().ai.enabled;
   $('#ai-base').value = engine.getState().ai.baseUrl;
   $('#ai-model').value = engine.getState().ai.model;
-  $('#ai-key').value = localStorage.getItem(KEY_KEY) || '';
+  $('#ai-key').value = await transport.storageGet(KEY_KEY) || '';
   $('#ai-state').textContent = engine.getState().ai.enabled ? 'Endpoint enabled' : 'Offline mode';
 
   $('#cue-sample').addEventListener('click', () => {
@@ -272,13 +273,23 @@ async function main() {
 
   async function distill(text) {
     const ai = engine.getState().ai;
-    const key = localStorage.getItem(KEY_KEY) || '';
+    const key = await transport.storageGet(KEY_KEY) || '';
     if (!ai.enabled || !ai.baseUrl || !key) {
       return summarize(text, { maxBullets: 6, maxChars: HUD_COLS });
     }
+    let endpoint;
     try {
-      const r = await fetch(ai.baseUrl.replace(/\/+$/, '') + '/chat/completions', {
+      endpoint = normalizeAiBaseUrl(ai.baseUrl);
+    } catch (e) {
+      setStatus('AI endpoint is unsafe or malformed, so the offline summarizer ran');
+      return summarize(text, { maxBullets: 6, maxChars: HUD_COLS });
+    }
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    try {
+      const r = await fetch(endpoint + '/chat/completions', {
         method: 'POST',
+        signal: controller.signal,
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
         body: JSON.stringify({
           model: ai.model,
@@ -296,8 +307,11 @@ async function main() {
       setStatus('AI endpoint returned ' + lines.length + ' bullets');
       return lines.slice(0, 6).map((l) => clampToChars(l, HUD_COLS));
     } catch (e) {
-      setStatus('AI endpoint failed (' + e.message + '), so the offline summarizer ran');
+      const reason = e && e.name === 'AbortError' ? 'timed out' : 'failed (' + e.message + ')';
+      setStatus('AI endpoint ' + reason + ', so the offline summarizer ran');
       return summarize(text, { maxBullets: 6, maxChars: HUD_COLS });
+    } finally {
+      clearTimeout(timeout);
     }
   }
 
@@ -326,7 +340,6 @@ async function main() {
     }
   });
   $('#data-reset').addEventListener('click', async () => {
-    localStorage.removeItem(STATE_KEY);
     const fresh = hydrateState(null, Date.now());
     await engine.importState(fresh);
     setStatus('State reset to the samples');
@@ -339,8 +352,14 @@ async function main() {
       baseUrl: $('#ai-base').value.trim(),
       model: $('#ai-model').value.trim() || 'gpt-4o-mini',
     };
-    if ($('#ai-key').value) localStorage.setItem(KEY_KEY, $('#ai-key').value);
-    else localStorage.removeItem(KEY_KEY);
+    if (ai.baseUrl) {
+      try {
+        ai.baseUrl = normalizeAiBaseUrl(ai.baseUrl);
+      } catch (e) {
+        return setStatus('AI settings not saved. ' + e.message, true);
+      }
+    }
+    await transport.storageSet(KEY_KEY, $('#ai-key').value || '');
     await engine.setAiSettings(ai);
     $('#ai-state').textContent = ai.enabled ? 'Endpoint enabled' : 'Offline mode';
     setStatus('AI settings saved' + (ai.enabled ? ' with the endpoint enabled' : ' in offline mode'));

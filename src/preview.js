@@ -41,7 +41,7 @@ export function lineHeightFor(c, lineHeight = HUD_LINE_PX) {
 
 export function paintPreview(root, spec, opts = {}) {
   if (!root) return;
-  root.innerHTML = '';
+  root.replaceChildren();
   const fontSize = opts.fontSize || HUD_FONT_PX;
   const lineHeight = opts.lineHeight || HUD_LINE_PX;
 

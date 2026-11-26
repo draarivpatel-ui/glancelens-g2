@@ -416,7 +416,11 @@ async function check() {
   const v = d.streams.find((s) => s.codec_type === 'video');
   const a = d.streams.find((s) => s.codec_type === 'audio');
   const { stdout: vol } = await run('ffmpeg', ['-i', OUT_MP4, '-af', 'volumedetect', '-f', 'null', '-'], { timeout: 120000 }).catch((e) => ({ stdout: e.stderr || '' }));
-  console.log(`video: ${v.codec_name} ${v.width}x${v.height} ${eval(v.r_frame_rate).toFixed(0)}fps pix=${v.pix_fmt}`);
+  const rateParts = String(v.r_frame_rate || '').split('/');
+  const rateNum = Number(rateParts[0]);
+  const rateDen = Number(rateParts[1] || 1);
+  const fps = Number.isFinite(rateNum) && Number.isFinite(rateDen) && rateDen !== 0 ? rateNum / rateDen : 0;
+  console.log(`video: ${v.codec_name} ${v.width}x${v.height} ${fps.toFixed(0)}fps pix=${v.pix_fmt}`);
   console.log(`audio: ${a.codec_name} ${a.sample_rate}Hz ${a.channels}ch`);
   console.log(`duration: ${d.format.duration}s size: ${(d.format.size / 1e6).toFixed(1)}MB`);
   const mv = (vol.match(/mean_volume:\s*([-\d.]+ dB)/) || [])[1];
