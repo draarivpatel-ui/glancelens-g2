@@ -26,6 +26,14 @@ export function utf8Len(value) {
   return new TextEncoder().encode(String(value)).length;
 }
 
+function codePoints(value) {
+  return Array.from(String(value));
+}
+
+function sliceCodePoints(value, start, end) {
+  return codePoints(value).slice(start, end).join('');
+}
+
 // Greedy word wrap. Hard-breaks single words longer than the width.
 // Explicit newlines in the input always produce line breaks.
 export function wrapText(text, width = HUD_COLS) {
@@ -43,13 +51,13 @@ export function wrapText(text, width = HUD_COLS) {
     }
     let line = '';
     for (let word of words) {
-      while (word.length > width) {
+      while (codePoints(word).length > width) {
         if (line.length > 0) {
           out.push(line);
           line = '';
         }
-        out.push(word.slice(0, width));
-        word = word.slice(width);
+        out.push(sliceCodePoints(word, 0, width));
+        word = sliceCodePoints(word, width);
       }
       if (line.length === 0) {
         line = word;
@@ -111,16 +119,17 @@ export function wrapTextG2(text, maxWidth = G2_TEXT_WIDTH_PX) {
     let line = '';
     let lineWidth = 0;
     for (let word of words) {
-      while (estimateG2TextWidth(word) > maxWidth || word.length > HUD_COLS) {
+      while (estimateG2TextWidth(word) > maxWidth || codePoints(word).length > HUD_COLS) {
         let cut = 1;
-        while (cut < word.length && cut + 1 <= HUD_COLS && estimateG2TextWidth(word.slice(0, cut + 1)) <= maxWidth) cut++;
+        const chars = codePoints(word);
+        while (cut < chars.length && cut + 1 <= HUD_COLS && estimateG2TextWidth(chars.slice(0, cut + 1).join('')) <= maxWidth) cut++;
         if (line.length > 0) {
           out.push(line);
           line = '';
           lineWidth = 0;
         }
-        out.push(word.slice(0, cut));
-        word = word.slice(cut);
+        out.push(chars.slice(0, cut).join(''));
+        word = chars.slice(cut).join('');
       }
       const next = appendG2Word(out, line, word, maxWidth);
       line = next.line;
@@ -159,9 +168,10 @@ export function clampToWidth(value, maxWidth = G2_TEXT_WIDTH_PX) {
 // boundary and appending '...'. Hard-cuts when no boundary exists.
 export function clampToChars(value, maxChars = HUD_COLS) {
   const s = String(value);
-  if (s.length <= maxChars) return s;
-  if (maxChars <= 3) return s.slice(0, maxChars);
-  const head = s.slice(0, maxChars - 3);
+  const chars = codePoints(s);
+  if (chars.length <= maxChars) return s;
+  if (maxChars <= 3) return chars.slice(0, maxChars).join('');
+  const head = chars.slice(0, maxChars - 3).join('');
   const lastSpace = head.lastIndexOf(' ');
   if (lastSpace > 0) return head.slice(0, lastSpace) + '...';
   return head + '...';
