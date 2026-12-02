@@ -45,7 +45,7 @@ vendor/even_hub_sdk byte-identical copy of @evenrealities/even_hub_sdk@0.0.16
                     dist (verified by scripts/vendor-check.mjs)
 scripts/            serve.mjs (static dev server), cdp-audit.mjs (headless
                     Chrome verification), stage.mjs, vendor-check.mjs
-tests/              node --test suite, 176 tests
+tests/              node --test suite, 178 tests
 ```
 
 Data stays on device: companion state persists through the Even Hub bridge
@@ -99,8 +99,9 @@ progress, card position and done flags.
 ```bash
 npm install                 # public deps: SDK, simulator, CLI
 npm run dev                 # static server on http://localhost:5173
-npm test                    # 176 tests, node --test
+npm test                    # 178 tests, node --test
 npm run audit               # headless Chrome CDP audit (56 checks)
+                            # set GLANCELENS_CHROME when Chrome is not on PATH
 npx evenhub-simulator http://localhost:5173   # official simulator
 npm run vendor:check        # prove vendored SDK == npm dist bytes
 npm run stage && npm run pack   # stage dist/ then evenhub pack app.json dist

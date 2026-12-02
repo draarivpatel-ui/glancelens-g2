@@ -6,13 +6,12 @@
 //   GLANCE_TMP=/tmp/even-g2-l28-$$ node scripts/cdp-audit.mjs
 
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync, existsSync, readdirSync, rmSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findChromeExecutable } from './chrome-path.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const CDP_PORT = 19877;
 const TMPBASE = process.env.GLANCE_TMP || `/tmp/even-g2-l28-${process.pid}`;
 const DOWNLOADS = join(TMPBASE, 'downloads');
 const PROFILE = join(TMPBASE, 'chrome-profile');
@@ -49,8 +48,16 @@ if (!appUrl) {
 }
 
 // ---------- headless chrome ----------------------------------------------
+let chromePath;
+try {
+  chromePath = findChromeExecutable();
+} catch (error) {
+  console.log('FAIL  ' + error.message);
+  server.kill('SIGTERM');
+  process.exit(1);
+}
 const chrome = spawn(
-  CHROME,
+  chromePath,
   [
     '--headless=new',
     '--mute-audio',
@@ -59,14 +66,39 @@ const chrome = spawn(
     '--disable-extensions',
     '--hide-crash-restore-bubble',
     '--disable-blink-features=AutomationControlled',
-    '--remote-debugging-port=' + CDP_PORT,
-    '--remote-allow-origins=*',
+    '--remote-debugging-port=0',
     '--user-data-dir=' + PROFILE,
     '--window-size=1600,1000',
     'about:blank',
   ],
   { stdio: ['ignore', 'ignore', 'ignore'] }
 );
+let chromeSpawnError = null;
+chrome.once('error', (error) => { chromeSpawnError = error; });
+
+async function chromeCdpPort() {
+  const activePort = join(PROFILE, 'DevToolsActivePort');
+  for (let i = 0; i < 100; i++) {
+    if (chromeSpawnError) throw new Error('chrome failed to start: ' + chromeSpawnError.message);
+    if (existsSync(activePort)) {
+      const first = readFileSync(activePort, 'utf8').split('\n')[0].trim();
+      const port = Number(first);
+      if (Number.isInteger(port) && port > 0) return port;
+    }
+    if (chrome.exitCode !== null) throw new Error('chrome exited before reporting a DevTools port');
+    await sleep(100);
+  }
+  throw new Error('chrome did not report a DevTools port');
+}
+let CDP_PORT;
+try {
+  CDP_PORT = await chromeCdpPort();
+} catch (error) {
+  console.log('FAIL  ' + error.message);
+  chrome.kill('SIGTERM');
+  server.kill('SIGTERM');
+  process.exit(1);
+}
 
 async function jsonVersion() {
   for (let i = 0; i < 60; i++) {

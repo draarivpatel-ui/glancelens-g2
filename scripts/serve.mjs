@@ -2,11 +2,12 @@
 // `npm run dev` (default 5173) or `--port N` / `--port 0` for ephemeral.
 
 import http from 'node:http';
-import { createReadStream, statSync } from 'node:fs';
+import { createReadStream, realpathSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const rootReal = realpathSync(root);
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -39,14 +40,20 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (pathname === '/') pathname = '/index.html';
-  const filePath = normalize(join(root, pathname));
-  if (filePath !== root && !filePath.startsWith(root + sep)) {
+  const filePath = normalize(join(rootReal, pathname));
+  if (filePath !== rootReal && !filePath.startsWith(rootReal + sep)) {
     res.writeHead(403).end('forbidden');
     return;
   }
   let st;
+  let servedPath;
   try {
-    st = statSync(filePath);
+    servedPath = realpathSync(filePath);
+    if (servedPath !== rootReal && !servedPath.startsWith(rootReal + sep)) {
+      res.writeHead(403).end('forbidden');
+      return;
+    }
+    st = statSync(servedPath);
   } catch {
     res.writeHead(404).end('not found');
     return;
@@ -56,11 +63,11 @@ const server = http.createServer((req, res) => {
     return;
   }
   res.writeHead(200, {
-    'Content-Type': MIME[extname(filePath)] || 'application/octet-stream',
+    'Content-Type': MIME[extname(servedPath)] || 'application/octet-stream',
     'Content-Length': st.size,
     'Cache-Control': 'no-store',
   });
-  createReadStream(filePath).pipe(res);
+  createReadStream(servedPath).pipe(res);
 });
 
 server.listen(port, '127.0.0.1', () => {

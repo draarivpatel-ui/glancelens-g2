@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
@@ -10,6 +11,7 @@ import { createG2Transport } from '../src/g2-bridge.js';
 import { normalizeAiBaseUrl } from '../js/ai-endpoint.js';
 import { validateAgenda, validateFlashDeck } from '../js/deck.js';
 import { validatePageSpec } from '../js/budget.js';
+import { findChromeExecutable } from '../scripts/chrome-path.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -124,10 +126,50 @@ test('dev server rejects malformed escape sequences and traversal', async (t) =>
   assert.equal(bad.status, 400);
   const traversal = await fetch(`http://127.0.0.1:${port}/..%2F..%2Fetc%2Fpasswd`);
   assert.equal(traversal.status, 403);
+  const outsideDir = mkdtempSync(path.join(os.tmpdir(), 'glancelens-outside-'));
+  const outsideFile = path.join(outsideDir, 'secret.txt');
+  const linkPath = path.join(root, '.tmp-dev-server-outside-link');
+  writeFileSync(outsideFile, 'outside the web root');
+  try {
+    symlinkSync(outsideFile, linkPath, 'file');
+    const escaped = await fetch(`http://127.0.0.1:${port}/.tmp-dev-server-outside-link`);
+    assert.equal(escaped.status, 403);
+  } finally {
+    rmSync(linkPath, { force: true });
+    rmSync(outsideDir, { recursive: true, force: true });
+  }
   child.kill('SIGTERM');
   await once(child, 'exit');
 });
 
 test('demo tooling has no eval execution path', () => {
   assert.equal(/\beval\s*\(/.test(read('scripts/record-demo.mjs')), false);
+});
+
+test('Chrome lookup accepts explicit configuration and PATH entries', () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'glancelens-chrome-test-'));
+  try {
+    const bin = path.join(dir, 'chrome');
+    writeFileSync(bin, '#!/bin/sh\nexit 0\n');
+    chmodSync(bin, 0o755);
+    assert.equal(findChromeExecutable({ env: { GLANCELENS_CHROME: bin, PATH: '' } }), bin);
+    assert.equal(findChromeExecutable({ env: { PATH: dir } }), bin);
+    assert.throws(
+      () => findChromeExecutable({ env: { GLANCELENS_CHROME: path.join(dir, 'missing'), PATH: '' } }),
+      /not executable/
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('browser audit tooling uses dynamic loopback CDP ports and no wildcard origin', () => {
+  const audit = read('scripts/cdp-audit.mjs');
+  const recorder = read('scripts/record-demo.mjs');
+  assert.equal(audit.includes('--remote-debugging-port=0'), true);
+  assert.equal(audit.includes('--remote-allow-origins'), false);
+  assert.equal(audit.includes('19877'), false);
+  assert.equal(audit.includes("'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'"), false);
+  assert.equal(recorder.includes("'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'"), false);
+  assert.match(read('scripts/chrome-path.mjs'), /GLANCELENS_CHROME/);
 });
