@@ -9,6 +9,10 @@ canvas, 4-bit monochrome green, fixed-position SDK containers (no DOM on the
 glasses), and a tap / scroll / double-tap / hold input model. One glance, one
 tap, done.
 
+**Live demo:** [https://aariv.xyz/glancelens-g2/](https://aariv.xyz/glancelens-g2/)
+
+**Devpost submission draft:** [DEVPOST_SUBMISSION.md](DEVPOST_SUBMISSION.md)
+
 ## The four HUD modes
 
 | Mode | What it does |
@@ -94,13 +98,13 @@ loss flush state immediately instead of waiting for the normal 300 ms debounce.
 JSON import now restores the whole exported snapshot, including mode, briefing
 progress, card position and done flags.
 
-## Commands
+## Quick start and verification
 
 ```bash
 npm install                 # public deps: SDK, simulator, CLI
 npm run dev                 # static server on http://localhost:5173
-npm test                    # 178 tests, node --test
-npm run audit               # headless Chrome CDP audit (56 checks)
+npm test                    # node --test tests/
+npm run audit               # headless Chrome CDP audit
                             # set GLANCELENS_CHROME when Chrome is not on PATH
 npx evenhub-simulator http://localhost:5173   # official simulator
 npm run vendor:check        # prove vendored SDK == npm dist bytes
