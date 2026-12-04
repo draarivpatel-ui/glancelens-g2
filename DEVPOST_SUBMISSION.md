@@ -9,6 +9,13 @@ GlanceLens puts a teleprompter, focus sprint coach, flashcard trainer, and offli
 - Live Demo: https://aariv.xyz/glancelens-g2/
 - Repository: https://github.com/draarivpatel-ui/glancelens-g2
 
+## 30-second judge walkthrough
+
+1. **0-5 seconds:** Open the live demo and read the problem statement above the fold: presenters, deep-work learners, and meeting owners lose their place when checking a phone breaks eye contact.
+2. **5-12 seconds:** Click **Run 30s Judge Demo** once. The button drives the same gesture state machine, page validator, pacer, sprint model, SM-2 scheduler, offline summarizer, transport adapter, and lens preview as the manual controls.
+3. **12-23 seconds:** Watch the lens move through Cue Cards, Focus Sprint, Flashcards, Briefing, and Home. The live proof card then reports computed transport calls and errors, render count, cue position, sprint and task state, SM-2 interval data, briefing bullet count, page-spec validation, and the final pass or check verdict.
+4. **23-30 seconds:** Emphasize that the numbers are engine output rather than hardcoded results, the offline summarizer needs no key, and the original companion workspace is restored after the showcase.
+
 ## 60-second judge demo script
 
 | Time | Action | What judges should see |

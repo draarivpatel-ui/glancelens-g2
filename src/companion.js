@@ -21,7 +21,7 @@ import {
   paginateBullets,
 } from '../js/deck.js';
 import { summarize } from '../js/digest.js';
-import { HUD_COLS, clampToChars } from '../js/budget.js';
+import { HUD_COLS, clampToChars, validatePageSpec } from '../js/budget.js';
 import { createHudEngine } from './hud-engine.js';
 import { createG2Transport } from './g2-bridge.js';
 import { normalizeAiBaseUrl } from '../js/ai-endpoint.js';
@@ -134,9 +134,13 @@ async function main() {
   fitLens();
   window.addEventListener('resize', fitLens);
   let saveTimer = 0;
+  let lastSpec = null;
+  let renderCount = 0;
   const engine = createHudEngine({
     transport,
     onRender: (spec) => {
+      renderCount += 1;
+      lastSpec = spec;
       paintPreview($('#g2-screen'), spec);
       updateBadges(engine, transport);
       updateTelemetry(engine, transport, spec);
@@ -363,6 +367,150 @@ async function main() {
     await engine.setAiSettings(ai);
     $('#ai-state').textContent = ai.enabled ? 'Endpoint enabled' : 'Offline mode';
     setStatus('AI settings saved' + (ai.enabled ? ' with the endpoint enabled' : ' in offline mode'));
+  });
+
+  const judgeButton = $('#judge-demo');
+  const judgeProof = $('#judge-proof');
+
+  function judgeMessage(title, detail) {
+    const strong = document.createElement('strong');
+    const span = document.createElement('span');
+    strong.textContent = title;
+    span.textContent = detail;
+    judgeProof.replaceChildren(strong, span);
+  }
+
+  function judgeRow(list, label, value) {
+    const item = document.createElement('li');
+    const key = document.createElement('span');
+    const result = document.createElement('span');
+    key.textContent = label;
+    result.textContent = value;
+    item.append(key, result);
+    list.appendChild(item);
+  }
+
+  function renderJudgeProof(result) {
+    const title = document.createElement('strong');
+    const summary = document.createElement('span');
+    const list = document.createElement('ul');
+    title.textContent = result.passed ? 'Live proof passed.' : 'Live proof needs review.';
+    summary.textContent = 'The scenario ran through the visible HUD engine and transport, then the original workspace was restored.';
+    judgeRow(list, 'verdict', result.passed ? 'pass' : 'check');
+    judgeRow(list, 'transport', result.transportKind + ', ' + result.errors + ' errors');
+    judgeRow(list, 'bridge work', result.calls + ' calls, ' + result.renders + ' renders');
+    judgeRow(list, 'cue proof', 'card ' + result.cueCard + '/' + result.cueCards + ', ' + (result.cueRunning ? 'running' : 'paused'));
+    judgeRow(list, 'focus proof', result.focusDone + '/' + result.focusTotal + ' done, ' + (result.sprintRunning ? 'running' : 'paused'));
+    judgeRow(list, 'sm-2 proof', '+' + result.repsDelta + ' rep, ease ' + result.ease + ', ' + result.intervalDays + 'd');
+    judgeRow(list, 'brief proof', result.bullets + ' bullets, ' + result.briefDone + ' done');
+    judgeRow(list, 'page verdict', result.specErrors + ' spec errors, final mode ' + result.finalMode);
+    judgeRow(list, 'workspace', 'original state restored');
+    judgeProof.replaceChildren(title, summary, list);
+  }
+
+  function pause(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  async function demoInject(evt) {
+    await engine.inject(evt);
+    await pause(140);
+  }
+
+  async function runJudgeDemo() {
+    const originalState = engine.getState();
+    const beforeStats = transport.stats();
+    const beforeRenders = renderCount;
+    const flashIndex = Math.min(originalState.flash.index, Math.max(0, originalState.flash.cards.length - 1));
+    const beforeReps = originalState.flash.cards[flashIndex] ? originalState.flash.cards[flashIndex].reps : 0;
+    const beforeFocusDone = originalState.focus.tasks.filter((task) => task.done).length;
+    let result = null;
+    try {
+      judgeMessage('Running live engine demo.', 'Cue Cards: starting the real pacer and moving one card.');
+      await demoInject({ menuItemClickEvent: { itemID: 1 } });
+      await demoInject(RAW.tap);
+      await demoInject(RAW['scroll-down']);
+
+      judgeMessage('Running live engine demo.', 'Focus Sprint: starting the sprint, moving the cursor, and checking a task.');
+      await demoInject({ menuItemClickEvent: { itemID: 2 } });
+      await demoInject(RAW.tap);
+      await demoInject(RAW['scroll-down']);
+      await demoInject(RAW['long-press']);
+      await demoInject(RAW['long-release']);
+
+      judgeMessage('Running live engine demo.', 'Flashcards: flipping a card and pricing the next SM-2 review.');
+      await demoInject({ menuItemClickEvent: { itemID: 3 } });
+      await demoInject(RAW.tap);
+      await demoInject(RAW.tap);
+
+      judgeMessage('Running live engine demo.', 'Briefing: distilling real sample notes with the offline summarizer.');
+      const bullets = summarize(sampleBriefText(), { maxBullets: 6, maxChars: HUD_COLS });
+      const briefCards = paginateBullets(bullets, 4);
+      await engine.loadBrief(briefCards);
+      await demoInject({ menuItemClickEvent: { itemID: 4 } });
+      await demoInject(RAW['scroll-down']);
+      await demoInject(RAW['long-press']);
+      await demoInject(RAW['long-release']);
+      await demoInject({ menuItemClickEvent: { itemID: 5 } });
+
+      const demoState = engine.getState();
+      const demoStats = transport.stats();
+      const demoSpec = lastSpec;
+      const specErrors = demoSpec ? validatePageSpec(demoSpec) : ['no rendered page spec captured'];
+      const flashCard = demoState.flash.cards[flashIndex] || demoState.flash.cards.find((card) => card.reps > 0) || null;
+      const repsDelta = flashCard ? flashCard.reps - beforeReps : 0;
+      const focusDone = demoState.focus.tasks.filter((task) => task.done).length;
+      const focusDelta = focusDone - beforeFocusDone;
+      const briefDone = demoState.brief.done.filter(Boolean).length;
+      const errors = demoStats.errors - beforeStats.errors;
+      const calls = demoStats.calls - beforeStats.calls;
+      const passed = errors === 0
+        && specErrors.length === 0
+        && bullets.length > 0
+        && demoState.mode === 'home'
+        && repsDelta > 0
+        && focusDelta !== 0
+        && briefDone > 0;
+      result = {
+        passed,
+        transportKind: demoStats.kind,
+        errors,
+        calls,
+        renders: renderCount - beforeRenders,
+        cueCard: demoState.cue.index + 1,
+        cueCards: demoState.cue.deck.cards.length,
+        cueRunning: demoState.cue.running,
+        focusDone,
+        focusTotal: demoState.focus.tasks.length,
+        sprintRunning: demoState.focus.sprint.running,
+        repsDelta,
+        ease: flashCard ? flashCard.ease : 0,
+        intervalDays: flashCard ? flashCard.intervalDays : 0,
+        bullets: bullets.length,
+        briefDone,
+        specErrors: specErrors.length,
+        finalMode: demoState.mode,
+      };
+    } finally {
+      if (engine.getState() !== originalState) await engine.importState(originalState);
+    }
+    return result;
+  }
+
+  judgeButton.addEventListener('click', async () => {
+    judgeButton.disabled = true;
+    judgeButton.textContent = 'Running real engine...';
+    try {
+      const result = await runJudgeDemo();
+      renderJudgeProof(result);
+      setStatus(result.passed ? 'Judge demo passed on the ' + transport.kind + ' transport' : 'Judge demo completed with a verification warning', !result.passed);
+    } catch (e) {
+      judgeMessage('Judge demo failed.', e.message);
+      setStatus('Judge demo failed. ' + e.message, true);
+    } finally {
+      judgeButton.disabled = false;
+      judgeButton.textContent = 'Run 30s Judge Demo';
+    }
   });
 
   // clock cadence for pacer + sprint countdown

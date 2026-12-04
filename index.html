@@ -110,6 +110,42 @@
       .badge.live .badge-v { color: var(--em-ui); }
       .badge.live::before { background: var(--em); box-shadow: none; }
 
+      .judge-hero {
+        padding: 18px max(var(--gutter), calc((100% - 1312px) / 2)) 0;
+      }
+      .judge-shell {
+        display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(16.5rem, 0.48fr); gap: 14px 18px; align-items: center;
+        padding: 16px 18px; border: 1px solid var(--em-line); border-radius: var(--r-lg);
+        background: linear-gradient(135deg, rgba(0, 255, 136, 0.075), rgba(18, 20, 23, 0.94) 52%), var(--surface);
+        box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 16px 36px -24px rgba(0, 0, 0, 0.85);
+      }
+      .judge-copy { min-width: 0; }
+      .problem-statement {
+        margin: 0 0 9px; color: var(--ti-hi);
+        font: 550 15px/1.45 var(--sans); letter-spacing: -0.005em; text-wrap: pretty;
+      }
+      .judge-copy h2 { margin: 0 0 4px; font-size: 13px; color: var(--em-ui); text-transform: uppercase; letter-spacing: 0.08em; }
+      .judge-copy p:last-child { margin: 0; color: var(--ti-dim); font-size: 12.5px; line-height: 1.5; max-width: 72ch; }
+      .judge-run { min-width: 176px; min-height: 46px; white-space: nowrap; }
+      .judge-run:disabled { cursor: wait; opacity: 0.68; }
+      .judge-proof {
+        display: grid; gap: 6px; align-content: start; min-width: 0; padding: 12px;
+        border: 1px solid var(--hair); border-radius: var(--r-md); background: rgba(11, 12, 14, 0.72);
+      }
+      .judge-proof strong { color: var(--em-ui); font-size: 13px; line-height: 1.3; }
+      .judge-proof > span { color: var(--ti-dim); font-size: 12px; line-height: 1.45; }
+      .judge-proof ul { display: grid; gap: 5px; margin: 4px 0 0; padding: 0; list-style: none; }
+      .judge-proof li {
+        display: flex; justify-content: space-between; gap: 12px;
+        padding-top: 5px; border-top: 1px solid var(--hair);
+        color: var(--ti-faint); font: 11px/1.35 var(--mono);
+      }
+      .judge-proof li span:last-child { max-width: 64%; color: var(--ti); text-align: right; overflow-wrap: anywhere; }
+      @media (max-width: 980px) {
+        .judge-shell { grid-template-columns: 1fr; }
+        .judge-run { width: 100%; }
+      }
+
       /* layout ------------------------------------------------------------- */
       main {
         display: grid; grid-template-columns: minmax(0, 660px) minmax(0, 1fr);
@@ -640,6 +676,20 @@
         </div>
         <span id="badge-transport" class="badge">Transport <span class="badge-v">...</span></span>
       </header>
+      <section class="judge-hero" aria-labelledby="judge-title">
+        <div class="judge-shell">
+          <div class="judge-copy">
+            <p class="problem-statement">Presenters, deep-work learners, and meeting owners lose their place when checking a phone breaks eye contact; GlanceLens computes glance-safe cue timing, sprint state, spaced-repetition reviews, and offline briefing bullets for the 576 x 288 G2 HUD.</p>
+            <h2 id="judge-title">30 seconds across the real HUD engine</h2>
+            <p>One click drives the same gesture state machine, page validator, pacer, sprint model, SM-2 scheduler, offline summarizer, transport adapter, and lens preview used by the manual controls, then restores the workspace.</p>
+          </div>
+          <button type="button" id="judge-demo" class="action judge-run">Run 30s Judge Demo</button>
+          <div id="judge-proof" class="judge-proof" aria-live="polite">
+            <strong>Proof card ready.</strong>
+            <span>Real gesture, transport, scheduling, summarizer, and page-validation results appear here after one click.</span>
+          </div>
+        </div>
+      </section>
       <main>
         <div id="g2-wrap">
           <section class="card lens-card" aria-labelledby="lens-title">
